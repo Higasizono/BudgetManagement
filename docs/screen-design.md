@@ -2,12 +2,16 @@
 
 | 項目 | 内容 |
 |------|------|
-| 文書バージョン | 1.0 |
+| 文書バージョン | 1.1 |
 | 作成日 | 2026-12-28 |
 | 更新日 | 2026-12-28 |
 | 作成者 | Higasizono |
 
+> **注記（v1.1での変更点）**: 実装に合わせて、コンポーネント構成・props と emit・composable・完了メッセージを直した。未実装のコンポーネントを明記した。
+
 本書は [画面要件](screen-requirements.md) で定めた表示内容と操作を、コンポーネントとレイアウトに落とし込む。表示形式・インタラクションの詳細は画面要件を正とする。
+
+> **実装状況**: `MonthlySummary`・`BudgetPanel`・`CategorySummary`・`MonthlyTrend` と、グラフのコンポーネントは未実装。詳細は[機能一覧](features.md) の「実装状況」を参照。
 
 ---
 
@@ -20,13 +24,13 @@
 | URL | `/` |
 | 役割 | 表示中の月の明細一覧・月次集計・予算・カテゴリ別集計・グラフの表示と、明細・予算の操作 |
 | 初期状態 | 当月を表示する。API 取得中は各エリアに「読み込み中...」を表示する |
-| レイアウト幅 | コンテンツ幅 1024px で中央寄せ。それより広い画面では左右に余白を取る |
+| レイアウト幅 | 最大幅 1024px（左右 24px ずつの余白を含む）で中央寄せ。それより広い画面では左右に余白を取る |
 
 ---
 
 ### 1-2. コンポーネント構成
 
-配置先: `frontend/src/pages/`、`frontend/src/components/`
+配置先: `frontend/src/pages/`、`frontend/src/components/`、`frontend/src/composables/`
 
 ```
 <App>                                  src/App.vue（Vue Router の表示先 <RouterView>）
@@ -34,54 +38,64 @@
     │                                  表示月・取得データ・ダイアログの開閉状態を保持する
     ├── <header>                       TopPage 内に直接記述
     │   └── アプリ名「家計簿」
+    ├── 完了メッセージ                 登録・更新・削除の成功後、約 4 秒間のみ（画面上部に重ねる）
     ├── エラーメッセージ               取得失敗時のみ（画面上部）
     ├── <MonthSwitcher>                src/components/MonthSwitcher.vue
     │   ├── 「◀ 前月」ボタン
     │   ├── 年月の見出し（<h1>）
     │   └── 「翌月 ▶」ボタン
-    ├── <MonthlySummary>               src/components/MonthlySummary.vue
+    ├── <MonthlySummary>               src/components/MonthlySummary.vue（未実装）
     │   └── 「収入」「支出」「収支」の 3 枠
-    ├── <BudgetPanel>                  src/components/BudgetPanel.vue
+    ├── <BudgetPanel>                  src/components/BudgetPanel.vue（未実装）
     │   ├── 表示中: 予算・支出合計・残り（または超過）・消化率・消化率の横棒
     │   ├── <form>（入力中に置き換わる）
     │   │   ├── 金額の <input>（自動フォーカス）
     │   │   ├── エラーメッセージ
     │   │   └── 「保存」「キャンセル」ボタン
     │   └── 「予算を設定」/「予算を変更」「予算を削除」ボタン
-    ├── <EntryList>                    src/components/EntryList.vue
+    ├── <EntryList>                    src/components/EntryList.vue（取得失敗時は表示しない）
     │   ├── 「＋ 明細を追加」ボタン
+    │   ├── 「読み込み中...」（取得中）
     │   ├── <table>（明細が 1 件以上のとき）
     │   │   └── 明細の行 × N（「編集」「削除」ボタン付き）
     │   └── 「この月の明細はありません」（0 件のとき）
-    ├── <CategorySummary>              src/components/CategorySummary.vue
-    │   ├── <CategoryPieChart>         src/components/CategoryPieChart.vue
+    ├── <CategorySummary>              src/components/CategorySummary.vue（未実装）
+    │   ├── <CategoryPieChart>         src/components/CategoryPieChart.vue（未実装）
     │   ├── カテゴリ別の <table>
     │   └── 「この月の支出はありません」（支出 0 件のとき）
-    ├── <MonthlyTrend>                 src/components/MonthlyTrend.vue
-    │   ├── <MonthlyBarChart>          src/components/MonthlyBarChart.vue
+    ├── <MonthlyTrend>                 src/components/MonthlyTrend.vue（未実装）
+    │   ├── <MonthlyBarChart>          src/components/MonthlyBarChart.vue（未実装）
     │   └── 月別の <table>
     ├── <EntryFormDialog>              src/components/EntryFormDialog.vue
     │                                  登録・編集で共用。ネイティブ <dialog> の showModal() を使う
     └── <ConfirmDialog>                src/components/ConfirmDialog.vue
-                                       明細・予算の削除で共用。ネイティブ <dialog> の showModal() を使う
+                                       明細・予算（未実装）の削除で共用。ネイティブ <dialog> の showModal() を使う
 ```
 
 #### データの受け渡し
 
-- API の呼び出しと取得データの保持は `TopPage` が行う。子コンポーネントは props で受け取って表示し、操作は emit で `TopPage` に伝える
-- API 呼び出しの関数は `src/api/`（`entries.ts`・`budgets.ts`・`summaries.ts`・`categories.ts`）にまとめ、型は `src/types/` に置く
-- 保存・削除が成功したら、`TopPage` が表示中の月のデータをまとめて再取得する
+- API の呼び出しと取得データの保持は `TopPage` が行い、まとまった処理は composable（`src/composables/`、下の表）に切り出す。子コンポーネントは props で受け取って表示し、操作は emit で `TopPage` に伝える
+- API 呼び出しの関数は `src/api/`（`entries.ts`・`categories.ts`。`budgets.ts`・`summaries.ts` は未実装）にまとめ、型は `src/types/` に置く
+- 保存・削除が成功したら、`TopPage` が表示中の月のデータをまとめて再取得する（現在は明細一覧のみ）
 
 | コンポーネント | 受け取るもの（props） | 伝えるもの（emit） |
 |----------------|----------------------|--------------------|
 | MonthSwitcher | 表示中の年月 | 前月へ / 翌月へ |
-| MonthlySummary | 収入合計・支出合計・収支 | — |
-| BudgetPanel | 予算（未設定なら null）・支出合計・表示中の年月 | 予算の保存 / 予算の削除 |
-| EntryList | 明細の配列 | 追加 / 編集（明細） / 削除（明細） |
-| CategorySummary | カテゴリ別支出の配列 | — |
-| MonthlyTrend | 直近 6 か月の収入・支出の配列 | — |
-| EntryFormDialog | 開閉状態・モード（登録 / 編集）・編集対象の明細・カテゴリ一覧・表示中の年月 | 保存 / キャンセル |
-| ConfirmDialog | 開閉状態・見出し・本文・エラーメッセージ | 確定 / キャンセル |
+| MonthlySummary（未実装） | 収入合計・支出合計・収支 | — |
+| BudgetPanel（未実装） | 予算（未設定なら null）・支出合計・表示中の年月 | 予算の保存 / 予算の削除 |
+| EntryList | 明細の配列・取得中か | 追加 / 編集（明細） / 削除（明細） |
+| CategorySummary（未実装） | カテゴリ別支出の配列 | — |
+| MonthlyTrend（未実装） | 直近 6 か月の収入・支出の配列 | — |
+| EntryFormDialog | 開閉状態・編集対象の明細（null なら登録モード）・カテゴリ一覧・日付の初期値・送信中か・サーバーの入力エラー・API のエラーメッセージ | 保存 / キャンセル |
+| ConfirmDialog | 開閉状態・見出し・本文・送信中か・API のエラーメッセージ | 確定 / キャンセル |
+
+`EntryList` は、フォーカスを「＋ 明細を追加」ボタンに移す `focusAddButton` を `defineExpose` で公開する。
+
+| composable | 使う場所 | 役割 |
+|------------|----------|------|
+| `useMonthlyEntries` | TopPage | 表示月の明細一覧の取得。月が変わるたびに取得し直し、古い月のレスポンスは捨てる |
+| `useSuccessMessage` | TopPage | 完了メッセージの表示と、約 4 秒後の消去 |
+| `useModalDialog` | EntryFormDialog / ConfirmDialog | `<dialog>` の開閉を親の開閉状態にそろえる。Esc で親に閉じてもらい、送信中は閉じない |
 
 グラフの描画ライブラリは技術スタックで定める。`CategoryPieChart`・`MonthlyBarChart` はライブラリの違いをこの 2 つに閉じ込め、他のコンポーネントからは配列を渡すだけにする。
 
@@ -89,7 +103,7 @@
 
 ### 1-3. 状態別レイアウト
 
-**通常状態**
+**通常状態**（すべての機能を実装したときのレイアウト）
 
 ```
 ┌──────────────────────────────────────────────────────────────────────┐
@@ -155,7 +169,7 @@
 
 月次集計は 3 枠とも 0 円、月別の収支は該当月を 0 円として表示する。
 
-**予算エリアの状態**
+**予算エリアの状態（未実装）**
 
 ```
 未設定
@@ -228,7 +242,7 @@
 
 - 入力項目は縦に 1 列で並べる。ラベルは入力欄の上に置き、必須項目には「必須」を付ける
 - 入力エラーは各入力欄の直下、API のエラーはボタンの上に表示する
-- 「登録」「保存」は必須項目が未入力の間と送信中は非活性にする
+- 「登録」「保存」は必須項目が未入力の間と送信中は非活性にする。送信中は「キャンセル」も非活性にし、「登録中...」「保存中...」と表示する
 
 ---
 
@@ -239,7 +253,7 @@
 | 項目 | 内容 |
 |------|------|
 | コンポーネント | `src/components/ConfirmDialog.vue` |
-| 開き方 | 明細の「削除」／予算エリアの「予算を削除」 |
+| 開き方 | 明細の「削除」／予算エリアの「予算を削除」（未実装） |
 | 幅 | 400px（画面中央に表示） |
 
 ### 3-2. レイアウト
@@ -260,4 +274,4 @@
 
 予算の削除では、見出しを「予算を削除しますか？」、本文を「2026年12月の予算を削除し、未設定に戻します。」にする。
 
-ネイティブの `<dialog>` 要素を `showModal()` で開くため、フォーカスのダイアログ内への移動・フォーカストラップ・Esc キーでのキャンセル・背面要素の不活性化はブラウザ標準の挙動による。初期フォーカスは「キャンセル」ボタンに当てる。「削除する」ボタンは赤系の色で表示する。
+ネイティブの `<dialog>` 要素を `showModal()` で開くため、フォーカスのダイアログ内への移動・フォーカストラップ・Esc キーでのキャンセル・背面要素の不活性化はブラウザ標準の挙動による。初期フォーカスは「キャンセル」ボタンに当てる。「削除する」ボタンは赤系の色で表示する。削除の送信中は 2 つのボタンを非活性にし、「削除中...」と表示する。Esc を続けて押すとブラウザが強制的に閉じることがあるため、送信中に閉じられたときは開き直す（明細入力ダイアログも同じ）。

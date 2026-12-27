@@ -2,7 +2,7 @@
 
 | 項目 | 内容 |
 |------|------|
-| 文書バージョン | 1.2 |
+| 文書バージョン | 1.3 |
 | 作成日 | 2026-12-28 |
 | 更新日 | 2026-12-28 |
 | 作成者 | Higasizono |
@@ -11,7 +11,9 @@
 
 > **注記（v1.2での変更点）**: 開発用のサンプル明細を投入するタスク `bin/rails db:sample` を作成したため、6 章に「開発用のサンプルデータ」を追加した。
 
-本書は [ER図](er-diagram.md) で定めたテーブルを、MySQL 上でどう作るかを定める。各カラムの意味は ER 図を正とする。テーブルは Rails のマイグレーション（`backend/db/migrate/`）で作成し、本書の DDL はマイグレーションで作られる状態を示す。
+> **注記（v1.3での変更点）**: 実装に合わせて、明細一覧のクエリとテスト用データベースの説明を直した。`budgets` テーブルと集計のクエリが未実装であることを明記した。
+
+本書は [ER図](er-diagram.md) で定めたテーブルを、MySQL 上でどう作るかを定める。各カラムの意味は ER 図を正とする。テーブルは Rails のマイグレーション（`backend/db/migrate/`）で作成し、本書の DDL はマイグレーションで作られる状態を示す。ただし `budgets` テーブルは未作成で、予算の機能を実装するときに追加する。
 
 ---
 
@@ -30,7 +32,7 @@
 | 環境 | データベース名 | 用途 |
 |------|----------------|------|
 | 開発（ローカル） | `budgetmanagement_development` | 開発サーバーで使う |
-| テスト（ローカル・CI） | `budgetmanagement_test` | RSpec で使う。テストのたびに中身を消す |
+| テスト（ローカル・CI） | `budgetmanagement_test` | RSpec で使う。テストごとにトランザクションをロールバックし、データを残さない |
 | 本番（AWS RDS） | `budgetmanagement` | AWS 上のアプリで使う |
 
 ### 接続先
@@ -71,7 +73,7 @@
 - `kind` と `categories.kind` の一致は、テーブルをまたぐためデータベースの制約では検査せず、Rails のモデルのバリデーションで検査する
 - `memo` の 100 文字は、`utf8mb4` の VARCHAR が文字数で数えるため、日本語でも 100 文字まで入る
 
-### 2-3. budgets（予算）
+### 2-3. budgets（予算）【未作成】
 
 | カラム名 | 型 | NULL | 制約 |
 |----------|----|------|------|
@@ -106,7 +108,7 @@ Rails のバリデーションを通らない書き込み（コンソールで�
 | categories | `index_categories_on_kind_and_position` | kind, position | 一意 | 収支区分ごとの表示順での取得 |
 | entries | `index_entries_on_occurred_on_and_created_at` | occurred_on, created_at | 通常 | 表示月の明細一覧（日付の範囲で絞り、日付・登録順で並べる）、月ごとの集計 |
 | entries | `index_entries_on_category_id` | category_id | 通常 | 外部キー。カテゴリ別集計 |
-| budgets | `index_budgets_on_target_month` | target_month | 一意 | 表示月の予算の取得、月 1 件の保証 |
+| budgets（未作成） | `index_budgets_on_target_month` | target_month | 一意 | 表示月の予算の取得、月 1 件の保証 |
 
 明細の絞り込みは「表示月の 1 日〜末日」の範囲で行う。`MONTH(occurred_on) = 12` のように関数をかけるとインデックスが使えないため、使わない。
 
@@ -150,7 +152,7 @@ CREATE TABLE entries (
     CONSTRAINT chk_entries_occurred_on CHECK (occurred_on BETWEEN '2000-01-01' AND '2099-12-31')
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
--- 予算
+-- 予算（未作成）
 CREATE TABLE budgets (
     id            BIGINT       NOT NULL AUTO_INCREMENT,
     target_month  DATE         NOT NULL,
@@ -177,14 +179,18 @@ CREATE TABLE budgets (
 ### 5-1. 表示月の明細一覧（E-01）
 
 ```sql
-SELECT e.id, e.occurred_on, e.kind, e.category_id, c.name AS category_name, e.amount, e.memo
-FROM entries e
-JOIN categories c ON c.id = e.category_id
-WHERE e.occurred_on BETWEEN '2026-12-01' AND '2026-12-31'
-ORDER BY e.occurred_on DESC, e.created_at DESC;
+SELECT entries.*
+FROM entries
+WHERE occurred_on BETWEEN '2026-12-01' AND '2026-12-31'
+ORDER BY occurred_on DESC, created_at DESC, id DESC;
+
+-- 上の明細で使われているカテゴリ
+SELECT categories.* FROM categories WHERE id IN (1, 4, 10);
 ```
 
-### 5-2. 月次集計（M-01〜M-03）
+カテゴリ名は `includes(:category)` でまとめて取得する（明細 1 件ごとにクエリを発行しない）。登録日時まで同じ明細の順序が変わらないよう、最後に `id` で並べる。
+
+### 5-2. 月次集計（M-01〜M-03）【未実装】
 
 ```sql
 SELECT kind, SUM(amount) AS total
@@ -195,7 +201,7 @@ GROUP BY kind;
 
 収入・支出のどちらかの明細がない場合は行が返らないため、アプリ側で 0 円として扱う。収支はアプリ側で「収入合計 − 支出合計」を計算する。
 
-### 5-3. カテゴリ別支出合計（T-01）
+### 5-3. カテゴリ別支出合計（T-01）【未実装】
 
 ```sql
 SELECT c.id, c.name, SUM(e.amount) AS total
@@ -209,7 +215,7 @@ ORDER BY total DESC, c.id;
 
 割合（支出合計に占める %）はアプリ側で計算する。
 
-### 5-4. 直近 6 か月の収支（G-02）
+### 5-4. 直近 6 か月の収支（G-02）【未実装】
 
 ```sql
 SELECT DATE_FORMAT(occurred_on, '%Y-%m') AS month, kind, SUM(amount) AS total
@@ -221,7 +227,7 @@ ORDER BY month;
 
 明細がない月は行が返らないため、アプリ側で 6 か月分の枠を作って 0 円で埋める。
 
-### 5-5. 表示月の予算（B-01〜B-03）
+### 5-5. 表示月の予算（B-01〜B-03）【未実装】
 
 ```sql
 SELECT id, target_month, amount
