@@ -2,16 +2,18 @@
 
 | 項目 | 内容 |
 |------|------|
-| 文書バージョン | 1.1 |
+| 文書バージョン | 1.2 |
 | 作成日 | 2026-12-28 |
 | 更新日 | 2026-12-28 |
 | 作成者 | Higasizono |
 
 > **注記（v1.1での変更点）**: 実装に合わせて、コンポーネント構成・props と emit・composable・完了メッセージを直した。未実装のコンポーネントを明記した。
 
+> **注記（v1.2での変更点）**: 月次集計を実装したため、未実装の注記を外した。
+
 本書は [画面要件](screen-requirements.md) で定めた表示内容と操作を、コンポーネントとレイアウトに落とし込む。表示形式・インタラクションの詳細は画面要件を正とする。
 
-> **実装状況**: `MonthlySummary`・`BudgetPanel`・`CategorySummary`・`MonthlyTrend` と、グラフのコンポーネントは未実装。詳細は[機能一覧](features.md) の「実装状況」を参照。
+> **実装状況**: `BudgetPanel`・`CategorySummary`・`MonthlyTrend` と、グラフのコンポーネントは未実装。詳細は[機能一覧](features.md) の「実装状況」を参照。
 
 ---
 
@@ -44,7 +46,7 @@
     │   ├── 「◀ 前月」ボタン
     │   ├── 年月の見出し（<h1>）
     │   └── 「翌月 ▶」ボタン
-    ├── <MonthlySummary>               src/components/MonthlySummary.vue（未実装）
+    ├── <MonthlySummary>               src/components/MonthlySummary.vue（取得失敗時は表示しない）
     │   └── 「収入」「支出」「収支」の 3 枠
     ├── <BudgetPanel>                  src/components/BudgetPanel.vue（未実装）
     │   ├── 表示中: 予算・支出合計・残り（または超過）・消化率・消化率の横棒
@@ -75,13 +77,13 @@
 #### データの受け渡し
 
 - API の呼び出しと取得データの保持は `TopPage` が行い、まとまった処理は composable（`src/composables/`、下の表）に切り出す。子コンポーネントは props で受け取って表示し、操作は emit で `TopPage` に伝える
-- API 呼び出しの関数は `src/api/`（`entries.ts`・`categories.ts`。`budgets.ts`・`summaries.ts` は未実装）にまとめ、型は `src/types/` に置く
-- 保存・削除が成功したら、`TopPage` が表示中の月のデータをまとめて再取得する（現在は明細一覧のみ）
+- API 呼び出しの関数は `src/api/`（`entries.ts`・`summaries.ts`・`categories.ts`。`budgets.ts` は未実装）にまとめ、型は `src/types/` に置く
+- 保存・削除が成功したら、`TopPage` が表示中の月のデータをまとめて再取得する（現在は明細一覧と月次集計のみ）
 
 | コンポーネント | 受け取るもの（props） | 伝えるもの（emit） |
 |----------------|----------------------|--------------------|
 | MonthSwitcher | 表示中の年月 | 前月へ / 翌月へ |
-| MonthlySummary（未実装） | 収入合計・支出合計・収支 | — |
+| MonthlySummary | 集計（収入合計・支出合計・収支。未取得なら null）・取得中か | — |
 | BudgetPanel（未実装） | 予算（未設定なら null）・支出合計・表示中の年月 | 予算の保存 / 予算の削除 |
 | EntryList | 明細の配列・取得中か | 追加 / 編集（明細） / 削除（明細） |
 | CategorySummary（未実装） | カテゴリ別支出の配列 | — |
@@ -93,7 +95,7 @@
 
 | composable | 使う場所 | 役割 |
 |------------|----------|------|
-| `useMonthlyEntries` | TopPage | 表示月の明細一覧の取得。月が変わるたびに取得し直し、古い月のレスポンスは捨てる |
+| `useMonthlyEntries` | TopPage | 表示月の明細一覧と集計の取得。月が変わるたびに取得し直す。両方そろったときだけ反映し、古い月のレスポンスは捨てる |
 | `useSuccessMessage` | TopPage | 完了メッセージの表示と、約 4 秒後の消去 |
 | `useModalDialog` | EntryFormDialog / ConfirmDialog | `<dialog>` の開閉を親の開閉状態にそろえる。Esc で親に閉じてもらい、送信中は閉じない |
 
