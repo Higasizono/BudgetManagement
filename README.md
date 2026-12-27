@@ -70,8 +70,15 @@ cd backend
 mise trust && mise install
 bundle config --local build.mysql2 "--with-mysql-config=$(brew --prefix mysql-client)/bin/mysql_config"
 bundle install
-bin/rails db:prepare   # 開発用・テスト用のデータベースを作成する
+bin/rails db:prepare   # データベースを作成し、テーブルとカテゴリ 13 件を用意する
+bin/rails db:sample    # 開発用のサンプル明細（直近 6 か月分）を入れる
 ```
+
+| コマンド | 内容 |
+|---------|------|
+| `bin/rails db:prepare` | データベースが無ければ作成し、マイグレーションを実行する。新しく作ったときは `db:seed` も実行する |
+| `bin/rails db:seed` | 固定カテゴリ 13 件を入れる。何回実行しても増えない |
+| `bin/rails db:sample` | 当月を含む直近 6 か月分のサンプル明細を入れる。**既存の明細はすべて消える**。開発環境でのみ実行できる |
 
 接続先は `backend/config/database.yml` に書いてあり、初期値は Docker の MySQL（`127.0.0.1:3307`、ユーザー `root`、パスワード `password`）。環境変数 `DB_HOST` / `DB_PORT` / `DB_USERNAME` / `DB_PASSWORD` で変えられる。
 
@@ -85,6 +92,27 @@ bin/rails server   # http://localhost:3000 で起動する
 |-----|---------|
 | `GET /api/health` | DB に接続できれば 200 と `{"status":"ok","database":"ok"}`、できなければ 503 と `{"status":"error","database":"error"}` |
 | `GET /up` | Rails 標準のヘルスチェック（DB には接続しない） |
+| `GET /api/categories` | カテゴリ一覧（支出 → 収入の順、収支区分ごとの表示順） |
+| `GET /api/entries?month=YYYY-MM` | 指定した月の明細一覧（日付の新しい順、同じ日付は登録の新しい順）。`month` が無い・不正（2000-01〜2099-12 の範囲外を含む）なときは 400 |
+
+```sh
+curl -s http://localhost:3000/api/categories
+curl -s "http://localhost:3000/api/entries?month=2026-12"
+```
+
+明細一覧の 1 件は次の形で返る。
+
+```json
+{
+  "id": 132,
+  "occurred_on": "2026-12-25",
+  "kind": "income",
+  "category_id": 10,
+  "category_name": "給与",
+  "amount": 250000,
+  "memo": null
+}
+```
 
 フロントエンドの開発サーバー（`http://localhost:5173`）からのアクセスは CORS で許可している。
 
