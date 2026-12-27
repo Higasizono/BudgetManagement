@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=1024">
 <title>家計簿（プロトタイプ）</title>
+<meta name="claude:search" content="家計簿アプリの動くプロトタイプ。月ごとに収入・支出の明細を登録・編集・削除し、月の合計、予算の残り、カテゴリ別の円グラフ、直近 6 か月の棒グラフを確認できる。白い背景に青（収入）と赤（支出）で色分けした、表とグラフ中心の 1 ページの画面。家計簿、収支管理、マネー管理アプリのモック。">
 <style>
   :root {
     --income: #1d4ed8;
@@ -364,7 +365,23 @@
 
   const emptyData = () => ({ entries: [], budgets: {}, nextId: 1 });
 
+  // localStorage が使えない環境（埋め込み表示など）では、メモリ上だけで動かす
+  const storageAvailable = (() => {
+    try {
+      const probe = `${STORAGE_KEY}-probe`;
+      localStorage.setItem(probe, '1');
+      localStorage.removeItem(probe);
+      return true;
+    } catch {
+      return false;
+    }
+  })();
+
   function loadData() {
+    if (!storageAvailable) {
+      showBanner('このブラウザではデータを保存できないため、ページを閉じると入力した内容は消えます。');
+      return emptyData();
+    }
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
       if (!raw) return emptyData();
@@ -381,7 +398,7 @@
   }
 
   function saveData() {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+    if (storageAvailable) localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
   }
 
   // 保存に失敗したら、変更前の状態に戻してから例外を投げ直す
@@ -912,11 +929,13 @@
   const confirmDialog = $('confirm-dialog');
   const confirmOk = $('confirm-ok');
 
-  function openConfirm({ title, body, onConfirm, focusSelector, fallbackSelector }) {
+  function openConfirm({ title, body, onConfirm, focusSelector, fallbackSelector, okLabel = '削除する', okClass = 'danger' }) {
     confirmState = { onConfirm, focusSelector, fallbackSelector };
     $('confirm-title').textContent = title;
     $('confirm-body').textContent = body;
     $('confirm-error').textContent = '';
+    confirmOk.textContent = okLabel;
+    confirmOk.className = okClass;
     confirmOk.disabled = false;
     confirmDialog.showModal();
     $('confirm-cancel').focus();
@@ -1021,21 +1040,29 @@
     return sample;
   }
 
-  $('seed-data').addEventListener('click', () => {
-    if (!window.confirm('今のデータを消して、直近 6 か月分のサンプルデータを入れます。よろしいですか？')) return;
-    data = sampleData();
-    saveData();
+  // 確認はブラウザの confirm() ではなく、ページ内の確認ダイアログで行う
+  function replaceAllData(next) {
+    transaction(() => { data = next; });
     budgetUi.editing = false;
-    render();
-  });
+    budgetUi.error = '';
+  }
 
-  $('reset-data').addEventListener('click', () => {
-    if (!window.confirm('すべての明細と予算を消します。よろしいですか？')) return;
-    data = emptyData();
-    saveData();
-    budgetUi.editing = false;
-    render();
-  });
+  $('seed-data').addEventListener('click', () => openConfirm({
+    title: 'サンプルデータを入れますか？',
+    body: '今のデータを消して、直近 6 か月分のサンプルデータを入れます。',
+    okLabel: '入れる',
+    okClass: 'primary',
+    focusSelector: '#seed-data',
+    onConfirm: () => replaceAllData(sampleData()),
+  }));
+
+  $('reset-data').addEventListener('click', () => openConfirm({
+    title: 'データをすべて消しますか？',
+    body: 'すべての明細と予算を消します。',
+    okLabel: '消す',
+    focusSelector: '#reset-data',
+    onConfirm: () => replaceAllData(emptyData()),
+  }));
 
   // ---- 初期表示（D-02） --------------------------------------------------
 
