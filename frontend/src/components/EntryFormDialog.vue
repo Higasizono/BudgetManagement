@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, reactive, ref, useTemplateRef, watch } from 'vue'
 import type { Category } from '@/types/category'
-import type { EntryErrors, EntryField, EntryInput, EntryKind } from '@/types/entry'
+import type { Entry, EntryErrors, EntryField, EntryInput, EntryKind } from '@/types/entry'
 import {
   hasRequiredValues,
   validateEntryField,
@@ -12,11 +12,13 @@ import {
 const props = defineProps<{
   /** ダイアログを開いているか */
   open: boolean
+  /** 編集する明細。null なら登録モード */
+  entry: Entry | null
   /** カテゴリ一覧（支出・収入の両方） */
   categories: Category[]
-  /** 日付の初期値（YYYY-MM-DD） */
+  /** 登録モードの日付の初期値（YYYY-MM-DD） */
   defaultDate: string
-  /** 送信中か（「登録」ボタンを非活性にする） */
+  /** 送信中か（「登録」「保存」ボタンを非活性にする） */
   submitting: boolean
   /** サーバーが 422 で返したフィールドごとのエラー */
   serverErrors: EntryErrors
@@ -40,8 +42,28 @@ const kindOptions: { value: EntryKind; label: string }[] = [
 const categoryOptions = computed(() => props.categories.filter((c) => c.kind === form.kind))
 const canSubmit = computed(() => hasRequiredValues(form) && !props.submitting)
 
+const title = computed(() => (props.entry ? '明細を編集' : '明細を追加'))
+const submitLabel = computed(() => {
+  const label = props.entry ? '保存' : '登録'
+  return props.submitting ? `${label}中...` : label
+})
+
+function initialForm(): EntryForm {
+  const { entry } = props
+  if (!entry) {
+    return { occurred_on: props.defaultDate, kind: 'expense', category_id: '', amount: '', memo: '' }
+  }
+  return {
+    occurred_on: entry.occurred_on,
+    kind: entry.kind,
+    category_id: String(entry.category_id),
+    amount: String(entry.amount),
+    memo: entry.memo ?? '',
+  }
+}
+
 function resetForm() {
-  Object.assign(form, { occurred_on: props.defaultDate, kind: 'expense', category_id: '', amount: '', memo: '' })
+  Object.assign(form, initialForm())
   errors.value = {}
 }
 
@@ -69,13 +91,11 @@ watch(
   },
 )
 
-// 収支区分を切り替えたら、選んでいたカテゴリを未選択に戻す
-watch(
-  () => form.kind,
-  () => {
-    form.category_id = ''
-  },
-)
+// 収支区分を切り替えたら、選んでいたカテゴリを未選択に戻す。
+// form.kind を watch すると、編集モードで明細の内容を入れたときにもカテゴリが消えるため、ユーザーの操作だけで動かす
+function onKindChange() {
+  form.category_id = ''
+}
 
 // 表示中のエラーは、その入力欄が有効な値に直った時点で消す
 watch(form, () => {
@@ -138,7 +158,7 @@ const errorId = (field: EntryField) => `entry-${field}-error`
     @cancel="onCancel"
   >
     <form class="space-y-4 p-6" novalidate @submit.prevent="onSubmit">
-      <h2 id="entry-dialog-title" class="text-lg font-bold">明細を追加</h2>
+      <h2 id="entry-dialog-title" class="text-lg font-bold">{{ title }}</h2>
 
       <div>
         <label for="entry-occurred-on" class="mb-1 block text-sm font-bold">
@@ -172,6 +192,7 @@ const errorId = (field: EntryField) => `entry-${field}-error`
               type="radio"
               name="entry-kind"
               :value="option.value"
+              @change="onKindChange"
             />
             {{ option.label }}
           </label>
@@ -256,7 +277,7 @@ const errorId = (field: EntryField) => `entry-${field}-error`
           class="rounded bg-blue-700 px-4 py-2 font-bold text-white hover:bg-blue-800 disabled:cursor-not-allowed disabled:bg-slate-400"
           :disabled="!canSubmit"
         >
-          {{ submitting ? '登録中...' : '登録' }}
+          {{ submitLabel }}
         </button>
       </div>
     </form>

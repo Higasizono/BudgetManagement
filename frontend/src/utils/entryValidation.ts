@@ -70,7 +70,7 @@ export function validateEntryForm(form: EntryForm): EntryErrors {
   return errors
 }
 
-/** 必須項目がすべて入力されているか（「登録」ボタンを押せるか） */
+/** 必須項目がすべて入力されているか（「登録」「保存」ボタンを押せるか） */
 export function hasRequiredValues(form: EntryForm): boolean {
   return form.occurred_on !== '' && form.kind !== '' && form.category_id !== '' && form.amount !== ''
 }

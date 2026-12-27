@@ -11,6 +11,7 @@ defineProps<{
 
 const emit = defineEmits<{
   add: []
+  edit: [entry: Entry]
 }>()
 
 const kindLabel = { income: '収入', expense: '支出' } as const
@@ -41,6 +42,7 @@ const amountClass = { income: 'text-blue-700', expense: 'text-red-700' } as cons
           <th scope="col" class="w-32 px-3 py-2">カテゴリ</th>
           <th scope="col" class="w-32 px-3 py-2 text-right">金額</th>
           <th scope="col" class="px-3 py-2">メモ</th>
+          <th scope="col" class="w-20 px-3 py-2">操作</th>
         </tr>
       </thead>
       <tbody>
@@ -52,6 +54,16 @@ const amountClass = { income: 'text-blue-700', expense: 'text-red-700' } as cons
             {{ formatYen(entry.amount) }}
           </td>
           <td class="truncate px-3 py-2" :title="entry.memo ?? undefined">{{ entry.memo }}</td>
+          <td class="px-3 py-2">
+            <button
+              type="button"
+              class="rounded border border-slate-300 px-2 py-1 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+              :aria-label="`編集 ${formatDate(entry.occurred_on)} ${entry.category_name} ${formatYen(entry.amount)}`"
+              @click="emit('edit', entry)"
+            >
+              編集
+            </button>
+          </td>
         </tr>
       </tbody>
     </table>

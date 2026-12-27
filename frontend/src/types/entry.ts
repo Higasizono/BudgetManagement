@@ -14,7 +14,7 @@ export interface Entry {
   memo: string | null
 }
 
-/** 明細の登録・編集で API に送る値（POST /api/entries の entry） */
+/** 明細の登録・編集で API に送る値（POST /api/entries・PATCH /api/entries/:id の entry） */
 export interface EntryInput {
   occurred_on: string
   kind: EntryKind
