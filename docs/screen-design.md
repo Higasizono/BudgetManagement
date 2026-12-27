@@ -2,7 +2,7 @@
 
 | 項目 | 内容 |
 |------|------|
-| 文書バージョン | 1.2 |
+| 文書バージョン | 1.3 |
 | 作成日 | 2026-12-28 |
 | 更新日 | 2026-12-28 |
 | 作成者 | Higasizono |
@@ -11,9 +11,11 @@
 
 > **注記（v1.2での変更点）**: 月次集計を実装したため、未実装の注記を外した。
 
+> **注記（v1.3での変更点）**: 予算を実装したため、未実装の注記を外した。`useBudgetEditor` を追加した。
+
 本書は [画面要件](screen-requirements.md) で定めた表示内容と操作を、コンポーネントとレイアウトに落とし込む。表示形式・インタラクションの詳細は画面要件を正とする。
 
-> **実装状況**: `BudgetPanel`・`CategorySummary`・`MonthlyTrend` と、グラフのコンポーネントは未実装。詳細は[機能一覧](features.md) の「実装状況」を参照。
+> **実装状況**: `CategorySummary`・`MonthlyTrend` と、グラフのコンポーネントは未実装。詳細は[機能一覧](features.md) の「実装状況」を参照。
 
 ---
 
@@ -48,7 +50,7 @@
     │   └── 「翌月 ▶」ボタン
     ├── <MonthlySummary>               src/components/MonthlySummary.vue（取得失敗時は表示しない）
     │   └── 「収入」「支出」「収支」の 3 枠
-    ├── <BudgetPanel>                  src/components/BudgetPanel.vue（未実装）
+    ├── <BudgetPanel>                  src/components/BudgetPanel.vue（取得失敗時は表示しない）
     │   ├── 表示中: 予算・支出合計・残り（または超過）・消化率・消化率の横棒
     │   ├── <form>（入力中に置き換わる）
     │   │   ├── 金額の <input>（自動フォーカス）
@@ -71,31 +73,32 @@
     ├── <EntryFormDialog>              src/components/EntryFormDialog.vue
     │                                  登録・編集で共用。ネイティブ <dialog> の showModal() を使う
     └── <ConfirmDialog>                src/components/ConfirmDialog.vue
-                                       明細・予算（未実装）の削除で共用。ネイティブ <dialog> の showModal() を使う
+                                       明細・予算の削除で共用。ネイティブ <dialog> の showModal() を使う
 ```
 
 #### データの受け渡し
 
 - API の呼び出しと取得データの保持は `TopPage` が行い、まとまった処理は composable（`src/composables/`、下の表）に切り出す。子コンポーネントは props で受け取って表示し、操作は emit で `TopPage` に伝える
-- API 呼び出しの関数は `src/api/`（`entries.ts`・`summaries.ts`・`categories.ts`。`budgets.ts` は未実装）にまとめ、型は `src/types/` に置く
-- 保存・削除が成功したら、`TopPage` が表示中の月のデータをまとめて再取得する（現在は明細一覧と月次集計のみ）
+- API 呼び出しの関数は `src/api/`（`entries.ts`・`budgets.ts`・`summaries.ts`・`categories.ts`）にまとめ、型は `src/types/` に置く
+- 保存・削除が成功したら、`TopPage` が表示中の月のデータをまとめて再取得する（カテゴリ別集計・グラフは未実装）
 
 | コンポーネント | 受け取るもの（props） | 伝えるもの（emit） |
 |----------------|----------------------|--------------------|
 | MonthSwitcher | 表示中の年月 | 前月へ / 翌月へ |
 | MonthlySummary | 集計（収入合計・支出合計・収支。未取得なら null）・取得中か | — |
-| BudgetPanel（未実装） | 予算（未設定なら null）・支出合計・表示中の年月 | 予算の保存 / 予算の削除 |
+| BudgetPanel | 予算（未設定なら null）・支出合計・取得中か・入力中か・保存中か・保存のエラーメッセージ | 入力の開始 / キャンセル / 予算の保存 / 予算の削除 |
 | EntryList | 明細の配列・取得中か | 追加 / 編集（明細） / 削除（明細） |
 | CategorySummary（未実装） | カテゴリ別支出の配列 | — |
 | MonthlyTrend（未実装） | 直近 6 か月の収入・支出の配列 | — |
 | EntryFormDialog | 開閉状態・編集対象の明細（null なら登録モード）・カテゴリ一覧・日付の初期値・送信中か・サーバーの入力エラー・API のエラーメッセージ | 保存 / キャンセル |
 | ConfirmDialog | 開閉状態・見出し・本文・送信中か・API のエラーメッセージ | 確定 / キャンセル |
 
-`EntryList` は、フォーカスを「＋ 明細を追加」ボタンに移す `focusAddButton` を `defineExpose` で公開する。
+`EntryList` は、フォーカスを「＋ 明細を追加」ボタンに移す `focusAddButton` を `defineExpose` で公開する。`BudgetPanel` も同じように、「予算を設定」「予算を変更」ボタンに移す `focusEditButton` を公開する。
 
 | composable | 使う場所 | 役割 |
 |------------|----------|------|
-| `useMonthlyEntries` | TopPage | 表示月の明細一覧と集計の取得。月が変わるたびに取得し直す。両方そろったときだけ反映し、古い月のレスポンスは捨てる |
+| `useMonthlyEntries` | TopPage | 表示月の明細一覧・集計・予算の取得。月が変わるたびに取得し直す。すべてそろったときだけ反映し、古い月のレスポンスは捨てる |
+| `useBudgetEditor` | TopPage | 予算の入力の開始・終了と保存。月が変わったら入力をやめる |
 | `useSuccessMessage` | TopPage | 完了メッセージの表示と、約 4 秒後の消去 |
 | `useModalDialog` | EntryFormDialog / ConfirmDialog | `<dialog>` の開閉を親の開閉状態にそろえる。Esc で親に閉じてもらい、送信中は閉じない |
 
@@ -171,7 +174,7 @@
 
 月次集計は 3 枠とも 0 円、月別の収支は該当月を 0 円として表示する。
 
-**予算エリアの状態（未実装）**
+**予算エリアの状態**
 
 ```
 未設定
@@ -255,7 +258,7 @@
 | 項目 | 内容 |
 |------|------|
 | コンポーネント | `src/components/ConfirmDialog.vue` |
-| 開き方 | 明細の「削除」／予算エリアの「予算を削除」（未実装） |
+| 開き方 | 明細の「削除」／予算エリアの「予算を削除」 |
 | 幅 | 400px（画面中央に表示） |
 
 ### 3-2. レイアウト

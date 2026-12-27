@@ -3,6 +3,7 @@ import { computed, reactive, ref, useTemplateRef, watch } from 'vue'
 import { useModalDialog } from '@/composables/useModalDialog'
 import type { Category } from '@/types/category'
 import type { Entry, EntryErrors, EntryField, EntryInput, EntryKind } from '@/types/entry'
+import { toDigits } from '@/utils/amount'
 import { MAX_DATE, MIN_DATE } from '@/utils/dateRange'
 import {
   hasRequiredValues,
@@ -117,9 +118,7 @@ watch(form, () => {
 // 金額は数字だけを受け付ける（全角数字は半角に直す）
 function onAmountInput(event: Event) {
   const input = event.target as HTMLInputElement
-  const digits = input.value
-    .replace(/[０-９]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xfee0))
-    .replace(/\D/g, '')
+  const digits = toDigits(input.value)
   form.amount = digits
   input.value = digits
 }

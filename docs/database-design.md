@@ -2,7 +2,7 @@
 
 | 項目 | 内容 |
 |------|------|
-| 文書バージョン | 1.4 |
+| 文書バージョン | 1.5 |
 | 作成日 | 2026-12-28 |
 | 更新日 | 2026-12-28 |
 | 作成者 | Higasizono |
@@ -15,7 +15,9 @@
 
 > **注記（v1.4での変更点）**: 月次集計を実装したため、未実装の注記を外した。
 
-本書は [ER図](er-diagram.md) で定めたテーブルを、MySQL 上でどう作るかを定める。各カラムの意味は ER 図を正とする。テーブルは Rails のマイグレーション（`backend/db/migrate/`）で作成し、本書の DDL はマイグレーションで作られる状態を示す。ただし `budgets` テーブルは未作成で、予算の機能を実装するときに追加する。
+> **注記（v1.5での変更点）**: `budgets` テーブルを作成したため、未作成の注記を外した。
+
+本書は [ER図](er-diagram.md) で定めたテーブルを、MySQL 上でどう作るかを定める。各カラムの意味は ER 図を正とする。テーブルは Rails のマイグレーション（`backend/db/migrate/`）で作成し、本書の DDL はマイグレーションで作られる状態を示す。
 
 ---
 
@@ -75,7 +77,7 @@
 - `kind` と `categories.kind` の一致は、テーブルをまたぐためデータベースの制約では検査せず、Rails のモデルのバリデーションで検査する
 - `memo` の 100 文字は、`utf8mb4` の VARCHAR が文字数で数えるため、日本語でも 100 文字まで入る
 
-### 2-3. budgets（予算）【未作成】
+### 2-3. budgets（予算）
 
 | カラム名 | 型 | NULL | 制約 |
 |----------|----|------|------|
@@ -110,7 +112,7 @@ Rails のバリデーションを通らない書き込み（コンソールで�
 | categories | `index_categories_on_kind_and_position` | kind, position | 一意 | 収支区分ごとの表示順での取得 |
 | entries | `index_entries_on_occurred_on_and_created_at` | occurred_on, created_at | 通常 | 表示月の明細一覧（日付の範囲で絞り、日付・登録順で並べる）、月ごとの集計 |
 | entries | `index_entries_on_category_id` | category_id | 通常 | 外部キー。カテゴリ別集計 |
-| budgets（未作成） | `index_budgets_on_target_month` | target_month | 一意 | 表示月の予算の取得、月 1 件の保証 |
+| budgets | `index_budgets_on_target_month` | target_month | 一意 | 表示月の予算の取得、月 1 件の保証 |
 
 明細の絞り込みは「表示月の 1 日〜末日」の範囲で行う。`MONTH(occurred_on) = 12` のように関数をかけるとインデックスが使えないため、使わない。
 
@@ -154,7 +156,7 @@ CREATE TABLE entries (
     CONSTRAINT chk_entries_occurred_on CHECK (occurred_on BETWEEN '2000-01-01' AND '2099-12-31')
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
--- 予算（未作成）
+-- 予算
 CREATE TABLE budgets (
     id            BIGINT       NOT NULL AUTO_INCREMENT,
     target_month  DATE         NOT NULL,
@@ -229,12 +231,13 @@ ORDER BY month;
 
 明細がない月は行が返らないため、アプリ側で 6 か月分の枠を作って 0 円で埋める。
 
-### 5-5. 表示月の予算（B-01〜B-03）【未実装】
+### 5-5. 表示月の予算（B-01〜B-03）
 
 ```sql
-SELECT id, target_month, amount
+SELECT budgets.*
 FROM budgets
-WHERE target_month = '2026-12-01';
+WHERE target_month = '2026-12-01'
+LIMIT 1;
 ```
 
 予算の保存は、同じ `target_month` の行があれば金額を更新し、なければ追加する（[機能要件](functional-requirements.md) 2-1「同じ年月に保存すると上書きする」）。

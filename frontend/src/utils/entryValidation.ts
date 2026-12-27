@@ -1,4 +1,5 @@
 import type { EntryErrors, EntryField, EntryKind } from '@/types/entry'
+import { isValidAmount } from './amount'
 import { MAX_DATE, MIN_DATE } from './dateRange'
 
 /** 入力ダイアログの入力値（入力途中のため、すべて文字列で持つ） */
@@ -21,7 +22,6 @@ export const ENTRY_MESSAGES = {
   memoTooLong: 'メモは 100 文字以内で入力してください',
 } as const
 
-const MAX_AMOUNT = 9_999_999
 const MAX_MEMO_LENGTH = 100
 
 function isRealDate(value: string): boolean {
@@ -49,12 +49,9 @@ export function validateEntryField(field: EntryField, form: EntryForm): string |
       return form.kind === '' ? ENTRY_MESSAGES.kind : undefined
     case 'category_id':
       return form.category_id === '' ? ENTRY_MESSAGES.category : undefined
-    case 'amount': {
+    case 'amount':
       if (form.amount === '') return ENTRY_MESSAGES.amountBlank
-      if (!/^\d+$/.test(form.amount)) return ENTRY_MESSAGES.amountInvalid
-      const amount = Number(form.amount)
-      return amount >= 1 && amount <= MAX_AMOUNT ? undefined : ENTRY_MESSAGES.amountInvalid
-    }
+      return isValidAmount(form.amount) ? undefined : ENTRY_MESSAGES.amountInvalid
     case 'memo':
       // サーバーは前後の空白を除いてから数えるため、ここでも同じように数える
       return [...form.memo.trim()].length > MAX_MEMO_LENGTH ? ENTRY_MESSAGES.memoTooLong : undefined
