@@ -124,3 +124,37 @@ curl -s "http://localhost:3000/api/entries?month=2026-12"
 bundle exec rspec     # テスト（RSpec）
 bundle exec rubocop   # 静的解析（RuboCop）
 ```
+
+## フロントエンド
+
+`frontend/` 配下に Vue 3 + TypeScript + Vite の画面を置いている。いまはトップページに、月の切り替えと、その月の明細一覧（バックエンドの `GET /api/entries`）を表示する。
+
+### 必要なもの
+
+- Node.js（`frontend/package.json` の `engines` に書いた版。22.18 以上、または 24.12 以上）
+
+### セットアップ
+
+```sh
+cd frontend
+npm install
+cp .env.example .env   # API の接続先（VITE_API_BASE_URL=http://localhost:3000）
+```
+
+### 起動
+
+先に MySQL（`docker compose up -d`）とバックエンド（`bin/rails server`）を起動しておく。
+
+```sh
+npm run dev   # http://localhost:5173 で起動する
+```
+
+5173 番はバックエンドの CORS 設定と結びついているため、使用中のときは別のポートに逃げず、エラーで止まるようにしている。
+
+### 静的解析・型チェック・ビルド
+
+```sh
+npm run lint         # oxlint → ESLint
+npm run type-check   # vue-tsc
+npm run build        # 型チェックとビルド（dist/ に出力）
+```

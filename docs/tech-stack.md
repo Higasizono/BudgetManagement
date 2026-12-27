@@ -2,10 +2,12 @@
 
 | 項目 | 内容 |
 |------|------|
-| 文書バージョン | 1.0 |
+| 文書バージョン | 1.1 |
 | 作成日 | 2026-12-28 |
 | 更新日 | 2026-12-28 |
 | 作成者 | Higasizono |
+
+> **注記（v1.1での変更点）**: フロントエンドの雛形を作成したため、TypeScript の版を 6.0 系に確定させた（5 章）。create-vue の雛形に含まれる oxlint を静的解析に追加した。
 
 本書のバージョンは 2026-12-28 時点の最新の安定版をもとに、メジャー・マイナーまでを定める。パッチまでの確定値は、雛形を作成したときに `Gemfile.lock`（バックエンド）・`package-lock.json`（フロントエンド）で実際に入った版に更新する。
 
@@ -67,12 +69,12 @@ MySQL 8.4
 | UI フレームワーク | Vue | 3.5 系 | コンポーネント単位で画面を組み立てられる。最新の安定版 |
 | 雛形作成 | create-vue（`npm create vue@latest`） | — | Vue 公式の雛形。TypeScript・Vue Router・ESLint を選んで作成できる |
 | ビルドツール | Vite + @vitejs/plugin-vue | 8 系 / 6 系 | 開発サーバーの起動と画面の反映が速い。create-vue の標準 |
-| 言語 | TypeScript + vue-tsc | 雛形作成時に確定（5 章） | 型で API のデータの形を明示する。`strict` を有効にする（[要件定義書](requirements.md) 3-5） |
+| 言語 | TypeScript + vue-tsc | 6.0 系 / 3.4 系 | 型で API のデータの形を明示する。`strict` を有効にする（[要件定義書](requirements.md) 3-5） |
 | ルーティング | Vue Router | 5 系 | ページは 1 つだが、[画面設計書](screen-design.md) の構成（`App.vue` の `<RouterView>`）に合わせる。画面を増やすときにそのまま使える |
 | スタイリング | Tailwind CSS（`@tailwindcss/vite`） | 4 系 | クラス名だけでスタイルを書け、CSS ファイルの設計がいらない |
 | グラフ | Chart.js + vue-chartjs | 4.6 系 / 5.3 系 | 円グラフと棒グラフの両方を描け、資料が多い。ライブラリの利用は `CategoryPieChart`・`MonthlyBarChart` の 2 つに閉じ込める（[画面設計書](screen-design.md) 1-2） |
 | HTTP クライアント | Fetch API（ブラウザ標準） | — | CRUD と集計の取得だけなので、追加のライブラリはいらない |
-| 静的解析 | ESLint + eslint-plugin-vue + typescript-eslint | 10 系 / 10 系 | Vue のテンプレートと TypeScript の両方を検査できる（[要件定義書](requirements.md) 3-5） |
+| 静的解析 | ESLint + eslint-plugin-vue + typescript-eslint、oxlint | 10 系 / 10 系、1.97 系 | Vue のテンプレートと TypeScript の両方を検査できる（[要件定義書](requirements.md) 3-5）。oxlint は create-vue の雛形に含まれる高速なリンターで、ESLint の前に実行する（`npm run lint`） |
 
 フロントエンドの自動テスト（Vitest など）は今回入れない。テストはバックエンドの RSpec で行う（[要件定義書](requirements.md) 3-5）。
 
@@ -82,7 +84,7 @@ MySQL 8.4
 
 | 項目 | 現状 | 確定のしかた |
 |------|------|--------------|
-| TypeScript の版 | 最新は 7.1（Go で作り直された版）。vue-tsc の対応範囲は「5.0 以上」としか示されておらず、7 系で動くか確かめられていない | create-vue が入れる版で雛形を作り、`vue-tsc` による型チェックが通るか確かめる。通らない場合は 6 系に下げる |
+| TypeScript の版 | **確定: 6.0 系**。最新は 7.1（Go で作り直された版）だが、create-vue（3.20261210）が雛形に入れる版は `~6.0.0` だった。この版で `vue-tsc --build` による型チェックとビルドが通ることを確かめた | 確定済み。7 系への更新は、create-vue が 7 系を入れるようになってから検討する |
 | EC2 への Ruby の導入方法 | Amazon Linux 2023 の標準パッケージに Ruby 4.0 が無い可能性がある。t3.micro 上でソースからビルドすると、時間がかかりメモリも足りない | インフラ設計書（作成予定）で、Mac でビルドして送る方法と Docker を使う方法などを比べて決める |
 
 ---
