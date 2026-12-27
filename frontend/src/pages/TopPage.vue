@@ -92,6 +92,10 @@ function restoreFocus() {
   else entryList.value?.focusAddButton()
 }
 
+function isNotFound(error: unknown): boolean {
+  return error instanceof ApiError && error.status === 404
+}
+
 async function submitEntry(input: EntryInput) {
   const target = editingEntry.value
   submitting.value = true
@@ -117,8 +121,10 @@ async function submitEntry(input: EntryInput) {
     } else {
       console.error(error)
       if (!target) apiError.value = CREATE_ERROR
-      else if (error instanceof ApiError && error.status === 404) apiError.value = NOT_FOUND_ERROR
-      else apiError.value = UPDATE_ERROR
+      else if (isNotFound(error)) {
+        apiError.value = NOT_FOUND_ERROR
+        reload() // すでに無い明細の行を、背後の一覧から消す
+      } else apiError.value = UPDATE_ERROR
     }
   } finally {
     submitting.value = false
@@ -152,8 +158,12 @@ async function confirmDelete() {
     await reload()
   } catch (error) {
     console.error(error)
-    deleteError.value =
-      error instanceof ApiError && error.status === 404 ? NOT_FOUND_ERROR : DELETE_ERROR
+    if (isNotFound(error)) {
+      deleteError.value = NOT_FOUND_ERROR
+      reload() // すでに無い明細の行を、背後の一覧から消す
+    } else {
+      deleteError.value = DELETE_ERROR
+    }
   } finally {
     deleting.value = false
   }

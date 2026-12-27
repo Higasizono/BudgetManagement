@@ -3,6 +3,7 @@ import { computed, reactive, ref, useTemplateRef, watch } from 'vue'
 import { useModalDialog } from '@/composables/useModalDialog'
 import type { Category } from '@/types/category'
 import type { Entry, EntryErrors, EntryField, EntryInput, EntryKind } from '@/types/entry'
+import { MAX_DATE, MIN_DATE } from '@/utils/dateRange'
 import {
   hasRequiredValues,
   validateEntryField,
@@ -169,8 +170,8 @@ const errorId = (field: EntryField) => `entry-${field}-error`
           v-model="form.occurred_on"
           data-field="occurred_on"
           type="date"
-          min="2000-01-01"
-          max="2099-12-31"
+          :min="MIN_DATE"
+          :max="MAX_DATE"
           class="w-full rounded border border-slate-300 px-3 py-2 aria-invalid:border-red-600"
           :aria-invalid="errors.occurred_on ? 'true' : undefined"
           :aria-describedby="errors.occurred_on ? errorId('occurred_on') : undefined"

@@ -1,4 +1,5 @@
 import type { EntryErrors, EntryField, EntryKind } from '@/types/entry'
+import { MAX_DATE, MIN_DATE } from './dateRange'
 
 /** 入力ダイアログの入力値（入力途中のため、すべて文字列で持つ） */
 export interface EntryForm {
@@ -20,8 +21,6 @@ export const ENTRY_MESSAGES = {
   memoTooLong: 'メモは 100 文字以内で入力してください',
 } as const
 
-const MIN_DATE = '2000-01-01'
-const MAX_DATE = '2099-12-31'
 const MAX_AMOUNT = 9_999_999
 const MAX_MEMO_LENGTH = 100
 
