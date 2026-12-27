@@ -126,6 +126,9 @@ curl -s "http://localhost:3000/api/entries?month=2026-12"
 ```sh
 bundle exec rspec     # テスト（RSpec）
 bundle exec rubocop   # 静的解析（RuboCop）
+bin/brakeman          # セキュリティの静的解析（Brakeman）
+bin/bundler-audit     # gem の既知の脆弱性の検査
+bin/ci                # セットアップと、上記すべてをまとめて実行する
 ```
 
 ## フロントエンド
@@ -157,7 +160,19 @@ npm run dev   # http://localhost:5173 で起動する
 ### 静的解析・型チェック・ビルド
 
 ```sh
-npm run lint         # oxlint → ESLint
+npm run lint         # oxlint → ESLint（直せるものは自動で直す）
+npm run format       # Prettier で書式をそろえる
+npm run check:lint   # oxlint → ESLint（検査だけ。CI で使う）
+npm run check:format # Prettier（検査だけ。CI で使う）
 npm run type-check   # vue-tsc
 npm run build        # 型チェックとビルド（dist/ に出力）
 ```
+
+## CI
+
+PR を作成・更新したときと `main` に push したときに、GitHub Actions（`.github/workflows/ci.yml`）で次を自動実行する。
+
+| ジョブ | 内容 |
+|--------|------|
+| フロントエンド | Prettier → oxlint・ESLint → 型チェック・ビルド |
+| バックエンド | RuboCop → Brakeman → bundler-audit → RSpec（MySQL 8.4 を使う） |
