@@ -2,7 +2,7 @@
 
 | 項目 | 内容 |
 |------|------|
-| 文書バージョン | 1.2 |
+| 文書バージョン | 1.3 |
 | 作成日 | 2026-12-28 |
 | 更新日 | 2026-12-28 |
 | 作成者 | Higasizono |
@@ -10,6 +10,8 @@
 > **注記（v1.1での変更点）**: フロントエンドの雛形を作成したため、TypeScript の版を 6.0 系に確定させた（5 章）。create-vue の雛形に含まれる oxlint を静的解析に追加した。
 
 > **注記（v1.2での変更点）**: CI（`.github/workflows/ci.yml`）を作成したため、6 章のジョブの内容を実際の構成に合わせた。フロントエンドに Prettier を追加し、バックエンドの静的解析に Brakeman・bundler-audit を明記した。
+
+> **注記（v1.3での変更点）**: 未導入の技術（Chart.js・集計処理の Service・AWS）を明記した。
 
 本書のバージョンは 2026-12-28 時点の最新の安定版をもとに、メジャー・マイナーまでを定める。パッチまでの確定値は、雛形を作成したときに `Gemfile.lock`（バックエンド）・`package-lock.json`（フロントエンド）で実際に入った版に更新する。
 
@@ -34,7 +36,7 @@ MySQL 8.4
 | 環境 | 画面 | API | データベース |
 |------|------|-----|--------------|
 | ローカル | Vite の開発サーバー（5173 番） | Rails の開発サーバー（3000 番） | Docker Compose の MySQL |
-| AWS | EC2 の Nginx（80 番） | EC2 の Puma（外には非公開） | RDS for MySQL |
+| AWS（未作成） | EC2 の Nginx（80 番） | EC2 の Puma（外には非公開） | RDS for MySQL |
 
 ---
 
@@ -50,7 +52,7 @@ MySQL 8.4
 | DB マイグレーション | Rails のマイグレーション | — | テーブルの変更をコードで履歴管理する（[データベース設計](database-design.md) 7 章） |
 | CORS | rack-cors | 3.0 系 | ローカルでフロントエンド（5173 番）から API（3000 番）を呼べるようにする |
 | JSON の返却 | `render json:`（Rails 標準） | — | テーブルが 3 つで返す形も単純なため、シリアライザの gem は入れない |
-| テスト | RSpec（rspec-rails） | 8.1 系 | API（request spec）と集計処理（service spec）をテストする（[要件定義書](requirements.md) 3-5） |
+| テスト | RSpec（rspec-rails） | 8.1 系 | API（request spec）と集計処理（service spec）をテストする（[要件定義書](requirements.md) 3-5）。集計処理は未作成のため、現在は request spec と model spec のみ |
 | 静的解析 | RuboCop + rubocop-rails-omakase | 1.93 系 / 1.1 系 | Rails の新規作成時に標準で入る設定。規約を一から決めずに済む |
 | セキュリティ検査 | Brakeman、bundler-audit | 8.1 系 / 0.9 系 | Rails の新規作成時に標準で入る。Brakeman はコードの脆弱性を、bundler-audit は gem の既知の脆弱性を検査する |
 
@@ -75,7 +77,7 @@ MySQL 8.4
 | 言語 | TypeScript + vue-tsc | 6.0 系 / 3.4 系 | 型で API のデータの形を明示する。`strict` を有効にする（[要件定義書](requirements.md) 3-5） |
 | ルーティング | Vue Router | 5 系 | ページは 1 つだが、[画面設計書](screen-design.md) の構成（`App.vue` の `<RouterView>`）に合わせる。画面を増やすときにそのまま使える |
 | スタイリング | Tailwind CSS（`@tailwindcss/vite`） | 4 系 | クラス名だけでスタイルを書け、CSS ファイルの設計がいらない |
-| グラフ | Chart.js + vue-chartjs | 4.6 系 / 5.3 系 | 円グラフと棒グラフの両方を描け、資料が多い。ライブラリの利用は `CategoryPieChart`・`MonthlyBarChart` の 2 つに閉じ込める（[画面設計書](screen-design.md) 1-2） |
+| グラフ（未導入） | Chart.js + vue-chartjs | 4.6 系 / 5.3 系 | 円グラフと棒グラフの両方を描け、資料が多い。ライブラリの利用は `CategoryPieChart`・`MonthlyBarChart` の 2 つに閉じ込める（[画面設計書](screen-design.md) 1-2） |
 | HTTP クライアント | Fetch API（ブラウザ標準） | — | CRUD と集計の取得だけなので、追加のライブラリはいらない |
 | 静的解析 | ESLint + eslint-plugin-vue + typescript-eslint、oxlint | 10 系 / 10 系、1.97 系 | Vue のテンプレートと TypeScript の両方を検査できる（[要件定義書](requirements.md) 3-5）。oxlint は create-vue の雛形に含まれる高速なリンターで、ESLint の前に実行する（`npm run lint`） |
 | フォーマッター | Prettier | 3.10 系 | 書式を自動でそろえる。ESLint の書式の規則は無効にし、役割が重ならないようにする |
@@ -109,7 +111,7 @@ MySQL 8.4
 
 ## 7. インフラ
 
-構成の詳細はインフラ設計書（作成予定）で定める。
+構成の詳細はインフラ設計書（作成予定）で定める。`infra/` は未作成で、この章の技術はまだ導入していない。
 
 | レイヤー | 採用技術 | 選定理由 |
 |----------|----------|----------|
