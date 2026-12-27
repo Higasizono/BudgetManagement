@@ -2,12 +2,14 @@
 
 | 項目 | 内容 |
 |------|------|
-| 文書バージョン | 1.0 |
+| 文書バージョン | 1.1 |
 | 作成日 | 2026-12-28 |
 | 更新日 | 2026-12-28 |
 | 作成者 | Higasizono |
 
-本書は [要件定義書](requirements.md)・[機能要件](functional-requirements.md) をもとに、データベースに持つデータの形を定める。データベースは MySQL 8.4 を使い、テーブルは Rails（ActiveRecord）の命名規則に従う。DDL・インデックスはデータベース設計（作成予定）で定める。
+> **注記（v1.1での変更点）**: [データベース設計](database-design.md) を作成したため、冒頭の説明からリンクした。
+
+本書は [要件定義書](requirements.md)・[機能要件](functional-requirements.md) をもとに、データベースに持つデータの形を定める。データベースは MySQL 8.4 を使い、テーブルは Rails（ActiveRecord）の命名規則に従う。DDL・インデックスは [データベース設計](database-design.md) で定める。
 
 ---
 
