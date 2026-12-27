@@ -28,8 +28,10 @@
 threads_count = ENV.fetch("RAILS_MAX_THREADS", 3)
 threads threads_count, threads_count
 
-# Specifies the `port` that Puma will listen on to receive requests; default is 3000.
-port ENV.fetch("PORT", 3000)
+# Specifies the `port` that Puma will listen on to receive requests.
+# フロントエンドの VITE_API_BASE_URL（http://localhost:3000）と結びついているため、3000 番で固定する。
+# 環境変数 PORT は読まない。
+port 3000
 
 # Allow puma to be restarted by `bin/rails restart` command.
 plugin :tmp_restart
