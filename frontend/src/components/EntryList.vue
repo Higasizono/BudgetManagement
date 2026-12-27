@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useTemplateRef } from 'vue'
 import type { Entry } from '@/types/entry'
 import { formatDate, formatYen } from '@/utils/format'
 
@@ -15,6 +16,12 @@ const emit = defineEmits<{
   delete: [entry: Entry]
 }>()
 
+const addButton = useTemplateRef<HTMLButtonElement>('addButton')
+defineExpose({
+  /** 「＋ 明細を追加」ボタンにフォーカスを当てる */
+  focusAddButton: () => addButton.value?.focus(),
+})
+
 const kindLabel = { income: '収入', expense: '支出' } as const
 const amountClass = { income: 'text-blue-700', expense: 'text-red-700' } as const
 </script>
@@ -24,8 +31,8 @@ const amountClass = { income: 'text-blue-700', expense: 'text-red-700' } as cons
     <div class="mb-3 flex items-center justify-between">
       <h2 id="entry-list-heading" class="text-lg font-bold">明細</h2>
       <button
+        ref="addButton"
         type="button"
-        data-testid="add-entry"
         class="rounded bg-blue-700 px-4 py-2 font-bold text-white hover:bg-blue-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
         @click="emit('add')"
       >

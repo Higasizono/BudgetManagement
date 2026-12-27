@@ -4,7 +4,8 @@ class Category < ApplicationRecord
 
   has_many :entries, dependent: :restrict_with_error
 
-  validates :kind, inclusion: { in: KINDS }
+  enum :kind, KINDS.index_by(&:itself), validate: true
+
   validates :name, presence: true, length: { maximum: 20 }, uniqueness: { scope: :kind }
   validates :position, numericality: { only_integer: true, greater_than_or_equal_to: 1 },
                        uniqueness: { scope: :kind }

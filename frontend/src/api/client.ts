@@ -1,4 +1,5 @@
-const baseUrl = import.meta.env.VITE_API_BASE_URL
+// 未設定なら、画面と同じオリジンの /api/ を呼ぶ（AWS では Nginx が /api/ を Rails に転送する）
+const baseUrl = import.meta.env.VITE_API_BASE_URL ?? ''
 
 /** API が 2xx 以外を返したときの例外 */
 export class ApiError extends Error {

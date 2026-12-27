@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, nextTick, reactive, ref, useTemplateRef, watch } from 'vue'
+import { computed, reactive, ref, useTemplateRef, watch } from 'vue'
+import { useModalDialog } from '@/composables/useModalDialog'
 import type { Category } from '@/types/category'
 import type { Entry, EntryErrors, EntryField, EntryInput, EntryKind } from '@/types/entry'
 import {
@@ -79,21 +80,13 @@ function resetForm() {
   errors.value = {}
 }
 
-watch(
-  () => props.open,
-  async (open) => {
-    const el = dialog.value
-    if (!el) return
-    if (open) {
-      resetForm()
-      if (!el.open) el.showModal()
-      await nextTick()
-      focusField('occurred_on')
-    } else if (el.open) {
-      el.close()
-    }
-  },
-)
+const { onCancel, onClose } = useModalDialog(dialog, {
+  isOpen: () => props.open,
+  isSubmitting: () => props.submitting,
+  beforeOpen: resetForm,
+  focusInitial: () => focusField('occurred_on'),
+  requestClose: () => emit('cancel'),
+})
 
 // サーバーのエラーを、該当する入力欄の直下に表示する
 watch(
@@ -153,12 +146,6 @@ function onSubmit() {
   })
 }
 
-// Esc キー。ダイアログを直接閉じず、親に閉じてもらう（開閉状態を props にそろえる）
-function onCancel(event: Event) {
-  event.preventDefault()
-  if (!props.submitting) emit('cancel')
-}
-
 const errorId = (field: EntryField) => `entry-${field}-error`
 </script>
 
@@ -168,6 +155,7 @@ const errorId = (field: EntryField) => `entry-${field}-error`
     class="m-auto w-[480px] rounded-lg p-0 shadow-xl backdrop:bg-slate-900/40"
     aria-labelledby="entry-dialog-title"
     @cancel="onCancel"
+    @close="onClose"
   >
     <form class="space-y-4 p-6" novalidate @submit.prevent="onSubmit">
       <h2 id="entry-dialog-title" class="text-lg font-bold">{{ title }}</h2>
