@@ -42,11 +42,20 @@ export function getJson<T>(path: string): Promise<T> {
   return request<T>(path)
 }
 
-/** バックエンドに JSON を POST し、レスポンスの JSON を返す */
-export function postJson<T>(path: string, body: unknown): Promise<T> {
+function sendJson<T>(method: 'POST' | 'PATCH', path: string, body: unknown): Promise<T> {
   return request<T>(path, {
-    method: 'POST',
+    method,
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
   })
+}
+
+/** バックエンドに JSON を POST し、レスポンスの JSON を返す */
+export function postJson<T>(path: string, body: unknown): Promise<T> {
+  return sendJson<T>('POST', path, body)
+}
+
+/** バックエンドに JSON を PATCH し、レスポンスの JSON を返す */
+export function patchJson<T>(path: string, body: unknown): Promise<T> {
+  return sendJson<T>('PATCH', path, body)
 }
