@@ -38,9 +38,8 @@ Rails.application.configure do
   # Print deprecation notices to the Rails logger.
   config.active_support.deprecation = :log
 
-  # DB に未接続のため、未実行マイグレーションの確認を無効にしている。
-  # DB の接続設定を行うときに :page_load に戻す。
-  config.active_record.migration_error = false
+  # Raise an error on page load if there are pending migrations.
+  config.active_record.migration_error = :page_load
 
   # Highlight code that triggered database queries in logs.
   config.active_record.verbose_query_logs = true

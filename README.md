@@ -37,17 +37,31 @@ RaiseTech 初級編の最終課題として、要件定義から AWS（EC2 / RDS
 
 ## バックエンド
 
-`backend/` 配下に Ruby on Rails（API モード）のアプリケーションを置いている。現時点ではデータベースに接続しない雛形で、MySQL を起動しなくても起動・テストできる。
+`backend/` 配下に Ruby on Rails（API モード）のアプリケーションを置いている。データベースは、リポジトリ直下の `compose.yaml` で起動する MySQL 8.4（Docker）を使う。
 
 ### 必要なもの
 
 - [mise](https://mise.jdx.dev/)（Ruby のバージョン管理。`backend/mise.toml` に書いた Ruby 4.0 系に切り替える）
-- mysql-client（`mysql2` gem のビルドに使う。MySQL サーバーは不要）
+- mysql-client（`mysql2` gem のビルドに使う）
+- [Docker Desktop](https://www.docker.com/products/docker-desktop/)（MySQL を動かす）
 
 ```sh
 brew install mise mysql-client
 echo 'eval "$(mise activate zsh)"' >> ~/.zshrc   # 追記後、ターミナルを開き直す
 ```
+
+### データベースの起動
+
+Docker Desktop を起動してから、リポジトリ直下で実行する。
+
+```sh
+docker compose up -d   # MySQL を起動する（127.0.0.1:3307）
+docker compose ps      # STATUS が (healthy) になれば準備完了
+```
+
+3306 番ではなく 3307 番で公開しているのは、Mac に別の MySQL が入っていても競合しないようにするため。
+
+止めるときは `docker compose stop`（データは残る）。`docker compose down -v` はコンテナと一緒にデータも消える。
 
 ### セットアップ
 
@@ -56,9 +70,10 @@ cd backend
 mise trust && mise install
 bundle config --local build.mysql2 "--with-mysql-config=$(brew --prefix mysql-client)/bin/mysql_config"
 bundle install
+bin/rails db:prepare   # 開発用・テスト用のデータベースを作成する
 ```
 
-`bin/setup` はデータベースを作成しに行くため、いまは使わない。
+接続先は `backend/config/database.yml` に書いてあり、初期値は Docker の MySQL（`127.0.0.1:3307`、ユーザー `root`、パスワード `password`）。環境変数 `DB_HOST` / `DB_PORT` / `DB_USERNAME` / `DB_PASSWORD` で変えられる。
 
 ### 起動と動作確認
 
@@ -68,12 +83,14 @@ bin/rails server   # http://localhost:3000 で起動する
 
 | URL | 返す内容 |
 |-----|---------|
-| `GET /api/health` | `{"status":"ok"}`（API の動作確認用） |
-| `GET /up` | Rails 標準のヘルスチェック |
+| `GET /api/health` | DB に接続できれば 200 と `{"status":"ok","database":"ok"}`、できなければ 503 と `{"status":"error","database":"error"}` |
+| `GET /up` | Rails 標準のヘルスチェック（DB には接続しない） |
 
 フロントエンドの開発サーバー（`http://localhost:5173`）からのアクセスは CORS で許可している。
 
 ### テスト・静的解析
+
+テストはテスト用のデータベースを使うため、先に MySQL を起動しておく。
 
 ```sh
 bundle exec rspec     # テスト（RSpec）
