@@ -186,7 +186,8 @@ async function confirmDelete() {
     await load(month.value, { keepList: true })
   } catch (error) {
     console.error(error)
-    deleteError.value = error instanceof ApiError && error.status === 404 ? NOT_FOUND_ERROR : DELETE_ERROR
+    deleteError.value =
+      error instanceof ApiError && error.status === 404 ? NOT_FOUND_ERROR : DELETE_ERROR
   } finally {
     deleting.value = false
   }
@@ -212,11 +213,19 @@ async function confirmDelete() {
     </div>
 
     <main class="mx-auto max-w-[1024px] space-y-8 px-6 py-6">
-      <p v-if="errorMessage" role="alert" class="rounded border border-red-300 bg-red-50 px-4 py-3 text-red-700">
+      <p
+        v-if="errorMessage"
+        role="alert"
+        class="rounded border border-red-300 bg-red-50 px-4 py-3 text-red-700"
+      >
         {{ errorMessage }}
       </p>
 
-      <MonthSwitcher :month="month" @prev="month = shiftMonth(month, -1)" @next="month = shiftMonth(month, 1)" />
+      <MonthSwitcher
+        :month="month"
+        @prev="month = shiftMonth(month, -1)"
+        @next="month = shiftMonth(month, 1)"
+      />
 
       <EntryList
         v-if="!loadError"

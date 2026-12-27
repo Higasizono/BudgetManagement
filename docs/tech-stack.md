@@ -2,12 +2,14 @@
 
 | 項目 | 内容 |
 |------|------|
-| 文書バージョン | 1.1 |
+| 文書バージョン | 1.2 |
 | 作成日 | 2026-12-28 |
 | 更新日 | 2026-12-28 |
 | 作成者 | Higasizono |
 
 > **注記（v1.1での変更点）**: フロントエンドの雛形を作成したため、TypeScript の版を 6.0 系に確定させた（5 章）。create-vue の雛形に含まれる oxlint を静的解析に追加した。
+
+> **注記（v1.2での変更点）**: CI（`.github/workflows/ci.yml`）を作成したため、6 章のジョブの内容を実際の構成に合わせた。フロントエンドに Prettier を追加し、バックエンドの静的解析に Brakeman・bundler-audit を明記した。
 
 本書のバージョンは 2026-12-28 時点の最新の安定版をもとに、メジャー・マイナーまでを定める。パッチまでの確定値は、雛形を作成したときに `Gemfile.lock`（バックエンド）・`package-lock.json`（フロントエンド）で実際に入った版に更新する。
 
@@ -50,6 +52,7 @@ MySQL 8.4
 | JSON の返却 | `render json:`（Rails 標準） | — | テーブルが 3 つで返す形も単純なため、シリアライザの gem は入れない |
 | テスト | RSpec（rspec-rails） | 8.1 系 | API（request spec）と集計処理（service spec）をテストする（[要件定義書](requirements.md) 3-5） |
 | 静的解析 | RuboCop + rubocop-rails-omakase | 1.93 系 / 1.1 系 | Rails の新規作成時に標準で入る設定。規約を一から決めずに済む |
+| セキュリティ検査 | Brakeman、bundler-audit | 8.1 系 / 0.9 系 | Rails の新規作成時に標準で入る。Brakeman はコードの脆弱性を、bundler-audit は gem の既知の脆弱性を検査する |
 
 ---
 
@@ -75,6 +78,7 @@ MySQL 8.4
 | グラフ | Chart.js + vue-chartjs | 4.6 系 / 5.3 系 | 円グラフと棒グラフの両方を描け、資料が多い。ライブラリの利用は `CategoryPieChart`・`MonthlyBarChart` の 2 つに閉じ込める（[画面設計書](screen-design.md) 1-2） |
 | HTTP クライアント | Fetch API（ブラウザ標準） | — | CRUD と集計の取得だけなので、追加のライブラリはいらない |
 | 静的解析 | ESLint + eslint-plugin-vue + typescript-eslint、oxlint | 10 系 / 10 系、1.97 系 | Vue のテンプレートと TypeScript の両方を検査できる（[要件定義書](requirements.md) 3-5）。oxlint は create-vue の雛形に含まれる高速なリンターで、ESLint の前に実行する（`npm run lint`） |
+| フォーマッター | Prettier | 3.10 系 | 書式を自動でそろえる。ESLint の書式の規則は無効にし、役割が重ならないようにする |
 
 フロントエンドの自動テスト（Vitest など）は今回入れない。テストはバックエンドの RSpec で行う（[要件定義書](requirements.md) 3-5）。
 
@@ -97,9 +101,9 @@ MySQL 8.4
 
 | ジョブ | 実行内容 |
 |--------|----------|
-| フロントエンド | ESLint → 型チェック（vue-tsc）→ ビルド |
-| バックエンド | RuboCop → RSpec。RSpec はデータベースを使うため、MySQL 8.4 をサービスコンテナで起動する |
-| インフラ | `terraform fmt` → `terraform validate` → TFLint、デプロイスクリプトの ShellCheck。AWS には接続しない |
+| フロントエンド | Prettier → oxlint・ESLint → 型チェック（vue-tsc）・ビルド |
+| バックエンド | RuboCop → Brakeman → bundler-audit → RSpec。RSpec はデータベースを使うため、MySQL 8.4 をサービスコンテナで起動する |
+| インフラ（未作成。`infra/` を作るときに追加する） | `terraform fmt` → `terraform validate` → TFLint、デプロイスクリプトの ShellCheck。AWS には接続しない |
 
 ---
 

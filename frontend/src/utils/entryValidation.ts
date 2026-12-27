@@ -38,7 +38,11 @@ export function validateEntryField(field: EntryField, form: EntryForm): string |
   switch (field) {
     case 'occurred_on':
       if (form.occurred_on === '') return ENTRY_MESSAGES.occurredOnBlank
-      if (!isRealDate(form.occurred_on) || form.occurred_on < MIN_DATE || form.occurred_on > MAX_DATE) {
+      if (
+        !isRealDate(form.occurred_on) ||
+        form.occurred_on < MIN_DATE ||
+        form.occurred_on > MAX_DATE
+      ) {
         return ENTRY_MESSAGES.occurredOnInvalid
       }
       return undefined
@@ -72,5 +76,7 @@ export function validateEntryForm(form: EntryForm): EntryErrors {
 
 /** 必須項目がすべて入力されているか（「登録」「保存」ボタンを押せるか） */
 export function hasRequiredValues(form: EntryForm): boolean {
-  return form.occurred_on !== '' && form.kind !== '' && form.category_id !== '' && form.amount !== ''
+  return (
+    form.occurred_on !== '' && form.kind !== '' && form.category_id !== '' && form.amount !== ''
+  )
 }

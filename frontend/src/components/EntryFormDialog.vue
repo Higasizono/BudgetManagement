@@ -32,7 +32,13 @@ const emit = defineEmits<{
 }>()
 
 const dialog = useTemplateRef<HTMLDialogElement>('dialog')
-const form = reactive<EntryForm>({ occurred_on: '', kind: 'expense', category_id: '', amount: '', memo: '' })
+const form = reactive<EntryForm>({
+  occurred_on: '',
+  kind: 'expense',
+  category_id: '',
+  amount: '',
+  memo: '',
+})
 const errors = ref<EntryErrors>({})
 
 const kindOptions: { value: EntryKind; label: string }[] = [
@@ -51,7 +57,13 @@ const submitLabel = computed(() => {
 function initialForm(): EntryForm {
   const { entry } = props
   if (!entry) {
-    return { occurred_on: props.defaultDate, kind: 'expense', category_id: '', amount: '', memo: '' }
+    return {
+      occurred_on: props.defaultDate,
+      kind: 'expense',
+      category_id: '',
+      amount: '',
+      memo: '',
+    }
   }
   return {
     occurred_on: entry.occurred_on,
@@ -185,7 +197,11 @@ const errorId = (field: EntryField) => `entry-${field}-error`
           収支区分 <span class="ml-1 rounded bg-red-100 px-1 text-xs text-red-700">必須</span>
         </legend>
         <div class="flex gap-6" :aria-describedby="errors.kind ? errorId('kind') : undefined">
-          <label v-for="(option, index) in kindOptions" :key="option.value" class="flex items-center gap-2">
+          <label
+            v-for="(option, index) in kindOptions"
+            :key="option.value"
+            class="flex items-center gap-2"
+          >
             <input
               v-model="form.kind"
               :data-field="index === 0 ? 'kind' : undefined"
@@ -197,7 +213,9 @@ const errorId = (field: EntryField) => `entry-${field}-error`
             {{ option.label }}
           </label>
         </div>
-        <p v-if="errors.kind" :id="errorId('kind')" class="mt-1 text-sm text-red-700">{{ errors.kind }}</p>
+        <p v-if="errors.kind" :id="errorId('kind')" class="mt-1 text-sm text-red-700">
+          {{ errors.kind }}
+        </p>
       </fieldset>
 
       <div>
@@ -213,7 +231,11 @@ const errorId = (field: EntryField) => `entry-${field}-error`
           :aria-describedby="errors.category_id ? errorId('category_id') : undefined"
         >
           <option value="">選択してください</option>
-          <option v-for="category in categoryOptions" :key="category.id" :value="String(category.id)">
+          <option
+            v-for="category in categoryOptions"
+            :key="category.id"
+            :value="String(category.id)"
+          >
             {{ category.name }}
           </option>
         </select>
@@ -242,7 +264,9 @@ const errorId = (field: EntryField) => `entry-${field}-error`
           />
           <span>円</span>
         </div>
-        <p v-if="errors.amount" :id="errorId('amount')" class="mt-1 text-sm text-red-700">{{ errors.amount }}</p>
+        <p v-if="errors.amount" :id="errorId('amount')" class="mt-1 text-sm text-red-700">
+          {{ errors.amount }}
+        </p>
       </div>
 
       <div>
@@ -256,10 +280,16 @@ const errorId = (field: EntryField) => `entry-${field}-error`
           :aria-invalid="errors.memo ? 'true' : undefined"
           :aria-describedby="errors.memo ? errorId('memo') : undefined"
         />
-        <p v-if="errors.memo" :id="errorId('memo')" class="mt-1 text-sm text-red-700">{{ errors.memo }}</p>
+        <p v-if="errors.memo" :id="errorId('memo')" class="mt-1 text-sm text-red-700">
+          {{ errors.memo }}
+        </p>
       </div>
 
-      <p v-if="apiError" role="alert" class="rounded border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-700">
+      <p
+        v-if="apiError"
+        role="alert"
+        class="rounded border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-700"
+      >
         {{ apiError }}
       </p>
 
