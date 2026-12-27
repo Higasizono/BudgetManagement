@@ -57,7 +57,11 @@ function onCancel(event: Event) {
       <h2 id="confirm-dialog-title" class="text-lg font-bold">{{ title }}</h2>
       <p id="confirm-dialog-message">{{ message }}</p>
 
-      <p v-if="apiError" role="alert" class="rounded border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-700">
+      <p
+        v-if="apiError"
+        role="alert"
+        class="rounded border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-700"
+      >
         {{ apiError }}
       </p>
 
