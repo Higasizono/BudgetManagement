@@ -12,7 +12,7 @@ description: Launch this budget app locally for manual verification — the MySQ
 | 対象 | ポート | 結びついている設定 |
 |------|--------|--------------------|
 | データベース（MySQL 8.4、Docker） | **3307**（`127.0.0.1` のみ） | `compose.yaml` の `ports`、`backend/config/database.yml` の `DB_PORT` の初期値 |
-| バックエンド（Rails / Puma） | **3000** | `backend/config/puma.rb`、フロントエンドの `VITE_API_BASE_URL` |
+| バックエンド（Rails / Puma） | **3000** | `backend/config/boot.rb`（環境変数 `PORT` を 3000 に上書き）・`backend/config/puma.rb`、フロントエンドの `VITE_API_BASE_URL` |
 | フロントエンド（Vite） | **5173** | `backend/config/initializers/cors.rb`（`http://localhost:5173` のみ許可） |
 
 **ポートが競合しても、別のポートで起動してはいけない。** 別のポートで動かすと、Rails → MySQL の接続先や、フロントエンド → バックエンドの通信（API のベース URL・CORS の許可オリジン）が食い違い、正しく動かない。
@@ -78,11 +78,17 @@ docker compose ps
    ```bash
    curl -s -w " %{http_code}\n" http://localhost:3000/api/health
    # → {"status":"ok","database":"ok"} 200（DB に接続できないと 503）
-   curl -s -o /dev/null -w "%{http_code}\n" http://localhost:5173/   # 200 なら OK。ブラウザで開くと当月の明細が表示される
+   curl -s -o /dev/null -w "%{http_code}\n" http://localhost:5173/   # 200 なら OK
    ```
+7. ブラウザで画面を開く（動作確認は必ずここまで行う）
+   ```bash
+   open http://localhost:5173
+   ```
+   当月の明細一覧が表示されれば OK。ユーザーが画面で確認できるよう、サーバーは動かしたままにする。
 
 ## 終わったら
 
+- サーバーは、ユーザーが確認を終えて「止めてよい」と言ってから止める。
 - 自分が起動した Rails / Vite のサーバーだけを、タスク ID やプロセス ID を指定して止める。
 - MySQL のコンテナは止めなくてよい。止める場合は `docker compose stop`（データは残る）を使う。
 - `docker compose down -v` はデータベースのデータを消すため、ユーザーの指示なしに実行してはいけない。
