@@ -70,15 +70,15 @@ docker compose ps
    ```bash
    cd backend && mise exec -- bin/rails server
    ```
-5. フロントエンドを起動する（5173 番、バックグラウンドで実行する。`frontend/` ができてから）
+5. フロントエンドを起動する（5173 番、バックグラウンドで実行する。`.env` が無ければ `.env.example` をコピーする。依存パッケージが無ければ `npm install`）
    ```bash
-   cd frontend && npm run dev
+   cd frontend && ([ -f .env ] || cp .env.example .env) && npm run dev
    ```
 6. 動作確認
    ```bash
    curl -s -w " %{http_code}\n" http://localhost:3000/api/health
    # → {"status":"ok","database":"ok"} 200（DB に接続できないと 503）
-   curl -s -o /dev/null -w "%{http_code}\n" http://localhost:5173/   # frontend/ ができてから
+   curl -s -o /dev/null -w "%{http_code}\n" http://localhost:5173/   # 200 なら OK。ブラウザで開くと当月の明細が表示される
    ```
 
 ## 終わったら
@@ -94,4 +94,5 @@ docker compose ps
 ```bash
 cd backend && mise exec -- bundle exec rspec
 cd backend && mise exec -- bundle exec rubocop
+cd frontend && npm run lint && npm run type-check && npm run build
 ```
