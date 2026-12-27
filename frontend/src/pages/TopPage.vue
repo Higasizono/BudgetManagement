@@ -1,12 +1,14 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, ref, useTemplateRef } from 'vue'
 import { fetchCategories } from '@/api/categories'
 import { ApiError, ValidationError } from '@/api/client'
-import { createEntry, deleteEntry, fetchEntries, updateEntry } from '@/api/entries'
+import { createEntry, deleteEntry, updateEntry } from '@/api/entries'
 import ConfirmDialog from '@/components/ConfirmDialog.vue'
 import EntryFormDialog from '@/components/EntryFormDialog.vue'
 import EntryList from '@/components/EntryList.vue'
 import MonthSwitcher from '@/components/MonthSwitcher.vue'
+import { useMonthlyEntries } from '@/composables/useMonthlyEntries'
+import { useSuccessMessage } from '@/composables/useSuccessMessage'
 import type { Category } from '@/types/category'
 import type { Entry, EntryErrors, EntryField, EntryInput } from '@/types/entry'
 import {
@@ -15,7 +17,6 @@ import {
   formatDate,
   formatYen,
   shiftMonth,
-  toMonthKey,
   type YearMonth,
 } from '@/utils/format'
 
@@ -27,15 +28,13 @@ const NOT_FOUND_ERROR = '明細が見つかりません'
 const CREATED_MESSAGE = '明細を登録しました'
 const UPDATED_MESSAGE = '明細を更新しました'
 const DELETED_MESSAGE = '明細を削除しました'
-const SUCCESS_MESSAGE_MS = 4000
 
 const month = ref<YearMonth>(currentMonth())
-const entries = ref<Entry[]>([])
+const { entries, loading, loadFailed, reload } = useMonthlyEntries(month)
+const { successMessage, showSuccess } = useSuccessMessage()
 const categories = ref<Category[]>([])
-const loading = ref(false)
-const loadError = ref('')
-const categoriesError = ref('')
-const errorMessage = computed(() => loadError.value || categoriesError.value)
+const categoriesFailed = ref(false)
+const errorMessage = computed(() => (loadFailed.value || categoriesFailed.value ? LOAD_ERROR : ''))
 
 // 明細入力ダイアログの状態
 const dialogOpen = ref(false)
@@ -45,6 +44,7 @@ const dialogDefaultDate = ref('')
 const submitting = ref(false)
 const serverErrors = ref<EntryErrors>({})
 const apiError = ref('')
+const entryList = useTemplateRef('entryList')
 let dialogOpener: HTMLElement | null = null
 
 // 削除確認ダイアログの状態
@@ -58,50 +58,16 @@ const deleteMessage = computed(() => {
   return `${formatDate(entry.occurred_on)} ${entry.category_name} ${formatYen(entry.amount)} を削除します。`
 })
 
-// 登録・更新・削除の完了メッセージ（数秒で消える）
-const successMessage = ref('')
-let successTimer: ReturnType<typeof setTimeout> | undefined
-
-function showSuccess(message: string) {
-  clearTimeout(successTimer)
-  successMessage.value = message
-  successTimer = setTimeout(() => (successMessage.value = ''), SUCCESS_MESSAGE_MS)
-}
-onBeforeUnmount(() => clearTimeout(successTimer))
-
-// 月を素早く切り替えたとき、古い月のレスポンスが後から届いても表示しないための番号
-let latestRequest = 0
-
-/** 明細一覧を取得する。keepList なら、取得中も今の一覧を表示したままにする */
-async function load(target: YearMonth, { keepList = false } = {}) {
-  const request = ++latestRequest
-  if (!keepList) loading.value = true
-  loadError.value = ''
-  try {
-    const result = await fetchEntries(toMonthKey(target))
-    if (request !== latestRequest) return
-    entries.value = result
-  } catch (error) {
-    if (request !== latestRequest) return
-    console.error(error)
-    entries.value = []
-    loadError.value = LOAD_ERROR
-  } finally {
-    if (request === latestRequest) loading.value = false
-  }
-}
-
 async function loadCategories() {
   try {
     categories.value = await fetchCategories()
-    categoriesError.value = ''
+    categoriesFailed.value = false
   } catch (error) {
     console.error(error)
-    categoriesError.value = LOAD_ERROR
+    categoriesFailed.value = true
   }
 }
 
-watch(month, (target) => load(target), { immediate: true })
 onMounted(loadCategories)
 
 async function openDialog(entry: Entry | null) {
@@ -122,8 +88,8 @@ async function closeDialog() {
 
 /** フォーカスを、ダイアログを開いたボタンに戻す（なければ「＋ 明細を追加」） */
 function restoreFocus() {
-  const fallback = document.querySelector<HTMLElement>('[data-testid="add-entry"]')
-  ;(dialogOpener?.isConnected ? dialogOpener : fallback)?.focus()
+  if (dialogOpener?.isConnected) dialogOpener.focus()
+  else entryList.value?.focusAddButton()
 }
 
 async function submitEntry(input: EntryInput) {
@@ -137,7 +103,7 @@ async function submitEntry(input: EntryInput) {
     showSuccess(target ? UPDATED_MESSAGE : CREATED_MESSAGE)
     // 表示月は変えずに取り直す（別の月の日付で保存した明細は一覧に出ない）。
     // 一覧を消すと、フォーカスを戻した「編集」ボタンもなくなるため、表示したまま取り直す
-    await load(month.value, { keepList: true })
+    await reload()
     await nextTick()
     // 明細が別の月に移って「編集」ボタンがなくなったときは、フォーカスを移し直す
     if (document.activeElement === document.body) restoreFocus()
@@ -183,7 +149,7 @@ async function confirmDelete() {
     dialogOpener = null
     await closeDeleteDialog()
     showSuccess(DELETED_MESSAGE)
-    await load(month.value, { keepList: true })
+    await reload()
   } catch (error) {
     console.error(error)
     deleteError.value =
@@ -228,7 +194,8 @@ async function confirmDelete() {
       />
 
       <EntryList
-        v-if="!loadError"
+        v-if="!loadFailed"
+        ref="entryList"
         :entries="entries"
         :loading="loading"
         @add="openDialog(null)"

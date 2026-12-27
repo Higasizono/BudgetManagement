@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { nextTick, useTemplateRef, watch } from 'vue'
+import { useTemplateRef } from 'vue'
+import { useModalDialog } from '@/composables/useModalDialog'
 
 const props = defineProps<{
   /** ダイアログを開いているか */
@@ -22,27 +23,13 @@ const emit = defineEmits<{
 const dialog = useTemplateRef<HTMLDialogElement>('dialog')
 const cancelButton = useTemplateRef<HTMLButtonElement>('cancelButton')
 
-watch(
-  () => props.open,
-  async (open) => {
-    const el = dialog.value
-    if (!el) return
-    if (open) {
-      if (!el.open) el.showModal()
-      await nextTick()
-      // Enter キーの押し間違いで削除しないよう、「キャンセル」にフォーカスを当てる
-      cancelButton.value?.focus()
-    } else if (el.open) {
-      el.close()
-    }
-  },
-)
-
-// Esc キー。ダイアログを直接閉じず、親に閉じてもらう（開閉状態を props にそろえる）
-function onCancel(event: Event) {
-  event.preventDefault()
-  if (!props.submitting) emit('cancel')
-}
+const { onCancel, onClose } = useModalDialog(dialog, {
+  isOpen: () => props.open,
+  isSubmitting: () => props.submitting,
+  // Enter キーの押し間違いで削除しないよう、「キャンセル」にフォーカスを当てる
+  focusInitial: () => cancelButton.value?.focus(),
+  requestClose: () => emit('cancel'),
+})
 </script>
 
 <template>
@@ -52,6 +39,7 @@ function onCancel(event: Event) {
     aria-labelledby="confirm-dialog-title"
     aria-describedby="confirm-dialog-message"
     @cancel="onCancel"
+    @close="onClose"
   >
     <div class="space-y-4 p-6">
       <h2 id="confirm-dialog-title" class="text-lg font-bold">{{ title }}</h2>

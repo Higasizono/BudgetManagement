@@ -23,11 +23,14 @@ class Entry < ApplicationRecord
 
   belongs_to :category, optional: true # 存在チェックは validate_category で日本語のメッセージを出す
 
-  validates :kind, inclusion: { in: KINDS, message: MESSAGES[:kind] }
+  enum :kind, KINDS.index_by(&:itself), validate: { message: MESSAGES[:kind] }
+
+  validates :amount, presence: { message: MESSAGES[:amount_blank] },
+                     numericality: { only_integer: true, in: MIN_AMOUNT..MAX_AMOUNT, allow_blank: true,
+                                     message: MESSAGES[:amount_invalid] }
   validates :memo, length: { maximum: MAX_MEMO_LENGTH, message: MESSAGES[:memo_too_long] }
   validate :validate_occurred_on
   validate :validate_category
-  validate :validate_amount
 
   # 前後の空白を除き、空なら NULL にする。
   normalizes :memo, with: ->(memo) { memo.strip.presence }
@@ -55,22 +58,5 @@ class Entry < ApplicationRecord
     elsif KINDS.include?(kind) && kind != category.kind
       errors.add(:category_id, MESSAGES[:category_mismatch])
     end
-  end
-
-  def validate_amount
-    raw = amount_before_type_cast
-    if raw.blank?
-      errors.add(:amount, MESSAGES[:amount_blank])
-    elsif !integer_in_range?(raw)
-      errors.add(:amount, MESSAGES[:amount_invalid])
-    end
-  end
-
-  # "1.5" や "abc" は、型変換で 1 や 0 になってしまうため、変換前の値で整数かを判定する
-  def integer_in_range?(raw)
-    value = raw.is_a?(Integer) ? raw : Integer(raw.to_s, 10)
-    value.between?(MIN_AMOUNT, MAX_AMOUNT)
-  rescue ArgumentError, TypeError
-    false
   end
 end
