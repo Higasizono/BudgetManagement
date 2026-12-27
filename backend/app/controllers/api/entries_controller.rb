@@ -12,7 +12,22 @@ module Api
       render json: entries.map { |entry| entry_json(entry) }
     end
 
+    # POST /api/entries
+    # 本文: { "entry": { "occurred_on", "kind", "category_id", "amount", "memo" } }
+    def create
+      entry = Entry.new(entry_params)
+      if entry.save
+        render json: entry_json(entry), status: :created
+      else
+        render json: { errors: entry.errors.to_hash }, status: :unprocessable_content
+      end
+    end
+
     private
+
+    def entry_params
+      params.expect(entry: [ :occurred_on, :kind, :category_id, :amount, :memo ])
+    end
 
     def parse_month(value)
       match = MONTH_FORMAT.match(value.to_s)

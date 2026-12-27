@@ -8,7 +8,7 @@ Rails.application.routes.draw do
   namespace :api do
     get "health", to: "health#show"
     resources :categories, only: :index
-    resources :entries, only: :index
+    resources :entries, only: [ :index, :create ]
   end
 
   # Defines the root path route ("/")
