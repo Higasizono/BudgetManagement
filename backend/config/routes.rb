@@ -8,6 +8,7 @@ Rails.application.routes.draw do
   namespace :api do
     get "health", to: "health#show"
     resources :categories, only: :index
+    resource :summary, only: :show
     resources :entries, only: [ :index, :create, :update, :destroy ]
   end
 

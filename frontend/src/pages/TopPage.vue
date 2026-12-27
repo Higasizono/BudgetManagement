@@ -6,6 +6,7 @@ import { createEntry, deleteEntry, updateEntry } from '@/api/entries'
 import ConfirmDialog from '@/components/ConfirmDialog.vue'
 import EntryFormDialog from '@/components/EntryFormDialog.vue'
 import EntryList from '@/components/EntryList.vue'
+import MonthlySummary from '@/components/MonthlySummary.vue'
 import MonthSwitcher from '@/components/MonthSwitcher.vue'
 import { useMonthlyEntries } from '@/composables/useMonthlyEntries'
 import { useSuccessMessage } from '@/composables/useSuccessMessage'
@@ -30,7 +31,7 @@ const UPDATED_MESSAGE = '明細を更新しました'
 const DELETED_MESSAGE = '明細を削除しました'
 
 const month = ref<YearMonth>(currentMonth())
-const { entries, loading, loadFailed, reload } = useMonthlyEntries(month)
+const { entries, summary, loading, loadFailed, reload } = useMonthlyEntries(month)
 const { successMessage, showSuccess } = useSuccessMessage()
 const categories = ref<Category[]>([])
 const categoriesFailed = ref(false)
@@ -202,6 +203,8 @@ async function confirmDelete() {
         @prev="month = shiftMonth(month, -1)"
         @next="month = shiftMonth(month, 1)"
       />
+
+      <MonthlySummary v-if="!loadFailed" :summary="summary" :loading="loading" />
 
       <EntryList
         v-if="!loadFailed"

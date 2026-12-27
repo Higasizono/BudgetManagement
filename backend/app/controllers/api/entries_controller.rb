@@ -1,18 +1,15 @@
 module Api
   class EntriesController < ApplicationController
-    MONTH_FORMAT = /\A(\d{4})-(\d{2})\z/
-    MONTH_RANGE = Date.new(2000, 1, 1)..Date.new(2099, 12, 1)
+    include MonthParam
 
     rescue_from ActiveRecord::RecordNotFound, with: :render_not_found
 
+    before_action :set_month, only: :index
     before_action :set_entry, only: [ :update, :destroy ]
 
     # GET /api/entries?month=YYYY-MM
     def index
-      month = parse_month(params[:month])
-      return render_bad_request("month は YYYY-MM 形式（2000-01〜2099-12）で指定してください") if month.nil?
-
-      entries = Entry.in_month(month).latest_first.includes(:category)
+      entries = Entry.in_month(@month).latest_first.includes(:category)
       render json: entries.map { |entry| entry_json(entry) }
     end
 
@@ -53,16 +50,6 @@ module Api
       params.expect(entry: [ :occurred_on, :kind, :category_id, :amount, :memo ])
     end
 
-    def parse_month(value)
-      match = MONTH_FORMAT.match(value.to_s)
-      return nil if match.nil?
-
-      month = Date.new(match[1].to_i, match[2].to_i, 1)
-      MONTH_RANGE.cover?(month) ? month : nil
-    rescue Date::Error
-      nil
-    end
-
     def entry_json(entry)
       {
         id: entry.id,
@@ -77,10 +64,6 @@ module Api
 
     def render_not_found
       render json: { error: "明細が見つかりません" }, status: :not_found
-    end
-
-    def render_bad_request(message)
-      render json: { error: message }, status: :bad_request
     end
   end
 end

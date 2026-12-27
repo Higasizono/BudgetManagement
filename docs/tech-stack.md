@@ -2,7 +2,7 @@
 
 | 項目 | 内容 |
 |------|------|
-| 文書バージョン | 1.3 |
+| 文書バージョン | 1.4 |
 | 作成日 | 2026-12-28 |
 | 更新日 | 2026-12-28 |
 | 作成者 | Higasizono |
@@ -12,6 +12,8 @@
 > **注記（v1.2での変更点）**: CI（`.github/workflows/ci.yml`）を作成したため、6 章のジョブの内容を実際の構成に合わせた。フロントエンドに Prettier を追加し、バックエンドの静的解析に Brakeman・bundler-audit を明記した。
 
 > **注記（v1.3での変更点）**: 未導入の技術（Chart.js・集計処理の Service・AWS）を明記した。
+
+> **注記（v1.4での変更点）**: 集計処理の Service を作成したため、テストの説明を直した。
 
 本書のバージョンは 2026-12-28 時点の最新の安定版をもとに、メジャー・マイナーまでを定める。パッチまでの確定値は、雛形を作成したときに `Gemfile.lock`（バックエンド）・`package-lock.json`（フロントエンド）で実際に入った版に更新する。
 
@@ -52,7 +54,7 @@ MySQL 8.4
 | DB マイグレーション | Rails のマイグレーション | — | テーブルの変更をコードで履歴管理する（[データベース設計](database-design.md) 7 章） |
 | CORS | rack-cors | 3.0 系 | ローカルでフロントエンド（5173 番）から API（3000 番）を呼べるようにする |
 | JSON の返却 | `render json:`（Rails 標準） | — | テーブルが 3 つで返す形も単純なため、シリアライザの gem は入れない |
-| テスト | RSpec（rspec-rails） | 8.1 系 | API（request spec）と集計処理（service spec）をテストする（[要件定義書](requirements.md) 3-5）。集計処理は未作成のため、現在は request spec と model spec のみ |
+| テスト | RSpec（rspec-rails） | 8.1 系 | API（request spec）と集計処理（service spec）をテストする（[要件定義書](requirements.md) 3-5）。このほか、モデルのバリデーションを model spec でテストする |
 | 静的解析 | RuboCop + rubocop-rails-omakase | 1.93 系 / 1.1 系 | Rails の新規作成時に標準で入る設定。規約を一から決めずに済む |
 | セキュリティ検査 | Brakeman、bundler-audit | 8.1 系 / 0.9 系 | Rails の新規作成時に標準で入る。Brakeman はコードの脆弱性を、bundler-audit は gem の既知の脆弱性を検査する |
 
