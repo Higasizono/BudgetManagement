@@ -5,6 +5,12 @@ import { formatDate, formatYen } from '@/utils/format'
 defineProps<{
   /** 表示中の月の明細（日付の新しい順） */
   entries: Entry[]
+  /** 取得中か。取得中も「＋ 明細を追加」ボタンは残す（フォーカスを失わないため） */
+  loading: boolean
+}>()
+
+const emit = defineEmits<{
+  add: []
 }>()
 
 const kindLabel = { income: '収入', expense: '支出' } as const
@@ -13,9 +19,21 @@ const amountClass = { income: 'text-blue-700', expense: 'text-red-700' } as cons
 
 <template>
   <section aria-labelledby="entry-list-heading">
-    <h2 id="entry-list-heading" class="mb-3 text-lg font-bold">明細</h2>
+    <div class="mb-3 flex items-center justify-between">
+      <h2 id="entry-list-heading" class="text-lg font-bold">明細</h2>
+      <button
+        type="button"
+        data-testid="add-entry"
+        class="rounded bg-blue-700 px-4 py-2 font-bold text-white hover:bg-blue-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+        @click="emit('add')"
+      >
+        ＋ 明細を追加
+      </button>
+    </div>
 
-    <table v-if="entries.length > 0" class="w-full table-fixed border-collapse text-sm">
+    <p v-if="loading" class="py-6 text-center text-slate-600">読み込み中...</p>
+
+    <table v-else-if="entries.length > 0" class="w-full table-fixed border-collapse text-sm">
       <thead>
         <tr class="border-b border-slate-300 bg-slate-50 text-left">
           <th scope="col" class="w-28 px-3 py-2">日付</th>

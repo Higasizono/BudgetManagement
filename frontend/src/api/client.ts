@@ -11,13 +11,42 @@ export class ApiError extends Error {
   }
 }
 
-/** バックエンドに GET リクエストを送り、JSON を返す */
-export async function getJson<T>(path: string): Promise<T> {
+/** API が 422 を返したときの例外。フィールドごとのエラーメッセージを持つ */
+export class ValidationError extends ApiError {
+  constructor(
+    path: string,
+    readonly errors: Record<string, string[]>,
+  ) {
+    super(422, path)
+    this.name = 'ValidationError'
+  }
+}
+
+async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   const response = await fetch(`${baseUrl}${path}`, {
-    headers: { Accept: 'application/json' },
+    ...init,
+    headers: { Accept: 'application/json', ...init.headers },
   })
+  if (response.status === 422) {
+    const body = (await response.json()) as { errors?: Record<string, string[]> }
+    throw new ValidationError(path, body.errors ?? {})
+  }
   if (!response.ok) {
     throw new ApiError(response.status, path)
   }
   return (await response.json()) as T
+}
+
+/** バックエンドに GET リクエストを送り、JSON を返す */
+export function getJson<T>(path: string): Promise<T> {
+  return request<T>(path)
+}
+
+/** バックエンドに JSON を POST し、レスポンスの JSON を返す */
+export function postJson<T>(path: string, body: unknown): Promise<T> {
+  return request<T>(path, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  })
 }

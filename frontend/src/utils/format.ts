@@ -37,3 +37,16 @@ export function shiftMonth({ year, month }: YearMonth, months: number): YearMont
 export function currentMonth(today: Date = new Date()): YearMonth {
   return { year: today.getFullYear(), month: today.getMonth() + 1 }
 }
+
+/** 日付を input[type=date] の値（YYYY-MM-DD、ブラウザの時刻）にする */
+export function toDateValue(date: Date): string {
+  const pad = (n: number) => String(n).padStart(2, '0')
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
+}
+
+/** 登録ダイアログの日付の初期値。表示中の月が当月なら今日、それ以外なら表示中の月の 1 日 */
+export function defaultEntryDate(view: YearMonth, today: Date = new Date()): string {
+  const current = currentMonth(today)
+  if (current.year === view.year && current.month === view.month) return toDateValue(today)
+  return `${toMonthKey(view)}-01`
+}

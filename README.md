@@ -94,6 +94,7 @@ bin/rails server   # http://localhost:3000 で起動する
 | `GET /up` | Rails 標準のヘルスチェック（DB には接続しない） |
 | `GET /api/categories` | カテゴリ一覧（支出 → 収入の順、収支区分ごとの表示順） |
 | `GET /api/entries?month=YYYY-MM` | 指定した月の明細一覧（日付の新しい順、同じ日付は登録の新しい順）。`month` が無い・不正（2000-01〜2099-12 の範囲外を含む）なときは 400 |
+| `POST /api/entries` | 明細を 1 件登録する。本文は `{"entry": {"occurred_on", "kind", "category_id", "amount", "memo"}}`。成功時は 201 と登録した明細、入力に誤りがあるときは 422 と `{"errors": {"amount": ["金額は 1〜9,999,999 円の整数で入力してください"]}}` の形で欄ごとのエラーを返す |
 
 ```sh
 curl -s http://localhost:3000/api/categories
@@ -127,7 +128,7 @@ bundle exec rubocop   # 静的解析（RuboCop）
 
 ## フロントエンド
 
-`frontend/` 配下に Vue 3 + TypeScript + Vite の画面を置いている。いまはトップページに、月の切り替えと、その月の明細一覧（バックエンドの `GET /api/entries`）を表示する。
+`frontend/` 配下に Vue 3 + TypeScript + Vite の画面を置いている。いまはトップページに、月の切り替えと、その月の明細一覧（バックエンドの `GET /api/entries`）を表示する。「＋ 明細を追加」から明細を登録できる（`POST /api/entries`）。
 
 ### 必要なもの
 

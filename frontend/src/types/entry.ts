@@ -13,3 +13,18 @@ export interface Entry {
   amount: number
   memo: string | null
 }
+
+/** 明細の登録・編集で API に送る値（POST /api/entries の entry） */
+export interface EntryInput {
+  occurred_on: string
+  kind: EntryKind
+  category_id: number
+  amount: number
+  memo: string
+}
+
+/** 入力欄の名前（API のフィールド名と同じ） */
+export type EntryField = keyof EntryInput
+
+/** 入力欄ごとのエラーメッセージ */
+export type EntryErrors = Partial<Record<EntryField, string>>

@@ -1,7 +1,12 @@
-import type { Entry } from '@/types/entry'
-import { getJson } from './client'
+import type { Entry, EntryInput } from '@/types/entry'
+import { getJson, postJson } from './client'
 
 /** 指定した月（YYYY-MM）の明細一覧を取得する */
 export function fetchEntries(month: string): Promise<Entry[]> {
   return getJson<Entry[]>(`/api/entries?month=${encodeURIComponent(month)}`)
+}
+
+/** 明細を 1 件登録する */
+export function createEntry(input: EntryInput): Promise<Entry> {
+  return postJson<Entry>('/api/entries', { entry: input })
 }
