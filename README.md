@@ -18,3 +18,19 @@ RaiseTech 初級編の最終課題として、要件定義から AWS（EC2 / RDS
 | [ER図](docs/er-diagram.md) | データモデル・エンティティ定義・リレーション |
 | [データベース設計](docs/database-design.md) | MySQL のテーブル定義・インデックス・DDL・主なクエリ |
 | [技術スタック](docs/tech-stack.md) | 採用技術・バージョン・選定理由 |
+
+## プロトタイプ
+
+画面と操作の流れを確かめるための、HTML / CSS / JavaScript だけで動くプロトタイプを `prototype/` 配下に置いている。データはブラウザの localStorage に保存し、サーバーは使わない。
+
+| ファイル | 説明 |
+|---------|------|
+| [index.html](prototype/index.html) | 画面の構造 |
+| [style.css](prototype/style.css) | 見た目 |
+| [script.js](prototype/script.js) | 動き（明細・予算の操作、集計、グラフ、入力チェック） |
+
+### 開き方
+
+1. リポジトリをクローンする
+2. `prototype/index.html` をブラウザで開く（サーバーの起動は不要）
+3. 画面下の「サンプルデータを入れる」で、直近 6 か月分のデータを入れて操作を試せる
