@@ -27,13 +27,22 @@ module Api
     # 本文は POST と同じ。送られた項目だけを更新する
     def update
       entry = Entry.find_by(id: params[:id])
-      return render json: { error: "明細が見つかりません" }, status: :not_found if entry.nil?
+      return render_not_found if entry.nil?
 
       if entry.update(entry_params)
         render json: entry_json(entry)
       else
         render json: { errors: entry.errors.to_hash }, status: :unprocessable_content
       end
+    end
+
+    # DELETE /api/entries/:id
+    def destroy
+      entry = Entry.find_by(id: params[:id])
+      return render_not_found if entry.nil?
+
+      entry.destroy!
+      head :no_content
     end
 
     private
@@ -62,6 +71,10 @@ module Api
         amount: entry.amount,
         memo: entry.memo
       }
+    end
+
+    def render_not_found
+      render json: { error: "明細が見つかりません" }, status: :not_found
     end
 
     def render_bad_request(message)

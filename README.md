@@ -96,6 +96,7 @@ bin/rails server   # http://localhost:3000 で起動する
 | `GET /api/entries?month=YYYY-MM` | 指定した月の明細一覧（日付の新しい順、同じ日付は登録の新しい順）。`month` が無い・不正（2000-01〜2099-12 の範囲外を含む）なときは 400 |
 | `POST /api/entries` | 明細を 1 件登録する。本文は `{"entry": {"occurred_on", "kind", "category_id", "amount", "memo"}}`。成功時は 201 と登録した明細、入力に誤りがあるときは 422 と `{"errors": {"amount": ["金額は 1〜9,999,999 円の整数で入力してください"]}}` の形で欄ごとのエラーを返す |
 | `PATCH /api/entries/:id` | 明細を 1 件更新する。本文と入力エラー（422）の形は `POST /api/entries` と同じ。成功時は 200 と更新後の明細、明細が無いときは 404 |
+| `DELETE /api/entries/:id` | 明細を 1 件削除する。成功時は 204（本文なし）、明細が無いときは 404 |
 
 ```sh
 curl -s http://localhost:3000/api/categories
@@ -129,7 +130,7 @@ bundle exec rubocop   # 静的解析（RuboCop）
 
 ## フロントエンド
 
-`frontend/` 配下に Vue 3 + TypeScript + Vite の画面を置いている。いまはトップページに、月の切り替えと、その月の明細一覧（バックエンドの `GET /api/entries`）を表示する。「＋ 明細を追加」から明細を登録でき（`POST /api/entries`）、各行の「編集」から内容を更新できる（`PATCH /api/entries/:id`）。
+`frontend/` 配下に Vue 3 + TypeScript + Vite の画面を置いている。いまはトップページに、月の切り替えと、その月の明細一覧（バックエンドの `GET /api/entries`）を表示する。「＋ 明細を追加」から明細を登録でき（`POST /api/entries`）、各行の「編集」から内容を更新（`PATCH /api/entries/:id`）、「削除」から確認のうえ削除できる（`DELETE /api/entries/:id`）。
 
 ### 必要なもの
 

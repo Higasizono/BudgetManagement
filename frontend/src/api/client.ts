@@ -34,6 +34,8 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   if (!response.ok) {
     throw new ApiError(response.status, path)
   }
+  // 204 は本文が無いため、JSON として読むとエラーになる
+  if (response.status === 204) return undefined as T
   return (await response.json()) as T
 }
 
@@ -58,4 +60,9 @@ export function postJson<T>(path: string, body: unknown): Promise<T> {
 /** バックエンドに JSON を PATCH し、レスポンスの JSON を返す */
 export function patchJson<T>(path: string, body: unknown): Promise<T> {
   return sendJson<T>('PATCH', path, body)
+}
+
+/** バックエンドに DELETE リクエストを送る */
+export function deleteResource(path: string): Promise<void> {
+  return request<void>(path, { method: 'DELETE' })
 }

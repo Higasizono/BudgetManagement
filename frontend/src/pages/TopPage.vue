@@ -2,20 +2,31 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { fetchCategories } from '@/api/categories'
 import { ApiError, ValidationError } from '@/api/client'
-import { createEntry, fetchEntries, updateEntry } from '@/api/entries'
+import { createEntry, deleteEntry, fetchEntries, updateEntry } from '@/api/entries'
+import ConfirmDialog from '@/components/ConfirmDialog.vue'
 import EntryFormDialog from '@/components/EntryFormDialog.vue'
 import EntryList from '@/components/EntryList.vue'
 import MonthSwitcher from '@/components/MonthSwitcher.vue'
 import type { Category } from '@/types/category'
 import type { Entry, EntryErrors, EntryField, EntryInput } from '@/types/entry'
-import { currentMonth, defaultEntryDate, shiftMonth, toMonthKey, type YearMonth } from '@/utils/format'
+import {
+  currentMonth,
+  defaultEntryDate,
+  formatDate,
+  formatYen,
+  shiftMonth,
+  toMonthKey,
+  type YearMonth,
+} from '@/utils/format'
 
 const LOAD_ERROR = 'データの取得に失敗しました'
 const CREATE_ERROR = '明細の登録に失敗しました'
 const UPDATE_ERROR = '明細の保存に失敗しました'
+const DELETE_ERROR = '削除に失敗しました。もう一度お試しください'
 const NOT_FOUND_ERROR = '明細が見つかりません'
 const CREATED_MESSAGE = '明細を登録しました'
 const UPDATED_MESSAGE = '明細を更新しました'
+const DELETED_MESSAGE = '明細を削除しました'
 const SUCCESS_MESSAGE_MS = 4000
 
 const month = ref<YearMonth>(currentMonth())
@@ -36,7 +47,18 @@ const serverErrors = ref<EntryErrors>({})
 const apiError = ref('')
 let dialogOpener: HTMLElement | null = null
 
-// 登録・更新の完了メッセージ（数秒で消える）
+// 削除確認ダイアログの状態
+const deleteDialogOpen = ref(false)
+const deletingEntry = ref<Entry | null>(null)
+const deleting = ref(false)
+const deleteError = ref('')
+const deleteMessage = computed(() => {
+  const entry = deletingEntry.value
+  if (!entry) return ''
+  return `${formatDate(entry.occurred_on)} ${entry.category_name} ${formatYen(entry.amount)} を削除します。`
+})
+
+// 登録・更新・削除の完了メッセージ（数秒で消える）
 const successMessage = ref('')
 let successTimer: ReturnType<typeof setTimeout> | undefined
 
@@ -136,6 +158,39 @@ async function submitEntry(input: EntryInput) {
     submitting.value = false
   }
 }
+
+function openDeleteDialog(entry: Entry) {
+  dialogOpener = document.activeElement instanceof HTMLElement ? document.activeElement : null
+  deletingEntry.value = entry
+  deleteError.value = ''
+  deleteDialogOpen.value = true
+}
+
+async function closeDeleteDialog() {
+  deleteDialogOpen.value = false
+  await nextTick()
+  restoreFocus()
+}
+
+async function confirmDelete() {
+  const target = deletingEntry.value
+  if (!target) return
+  deleting.value = true
+  deleteError.value = ''
+  try {
+    await deleteEntry(target.id)
+    // 「削除」ボタンは行ごとなくなるため、フォーカスは「＋ 明細を追加」に移す
+    dialogOpener = null
+    await closeDeleteDialog()
+    showSuccess(DELETED_MESSAGE)
+    await load(month.value, { keepList: true })
+  } catch (error) {
+    console.error(error)
+    deleteError.value = error instanceof ApiError && error.status === 404 ? NOT_FOUND_ERROR : DELETE_ERROR
+  } finally {
+    deleting.value = false
+  }
+}
 </script>
 
 <template>
@@ -169,6 +224,7 @@ async function submitEntry(input: EntryInput) {
         :loading="loading"
         @add="openDialog(null)"
         @edit="openDialog"
+        @delete="openDeleteDialog"
       />
     </main>
 
@@ -182,6 +238,16 @@ async function submitEntry(input: EntryInput) {
       :api-error="apiError"
       @submit="submitEntry"
       @cancel="closeDialog"
+    />
+
+    <ConfirmDialog
+      :open="deleteDialogOpen"
+      title="明細を削除しますか？"
+      :message="deleteMessage"
+      :submitting="deleting"
+      :api-error="deleteError"
+      @confirm="confirmDelete"
+      @cancel="closeDeleteDialog"
     />
   </div>
 </template>
