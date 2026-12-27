@@ -9,6 +9,7 @@ Rails.application.routes.draw do
     get "health", to: "health#show"
     resources :categories, only: :index
     resource :summary, only: :show
+    resource :budget, only: [ :show, :update, :destroy ]
     resources :entries, only: [ :index, :create, :update, :destroy ]
   end
 

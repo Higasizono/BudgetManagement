@@ -1,13 +1,16 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, ref, useTemplateRef } from 'vue'
 import { fetchCategories } from '@/api/categories'
+import { deleteBudget } from '@/api/budgets'
 import { ApiError, ValidationError } from '@/api/client'
 import { createEntry, deleteEntry, updateEntry } from '@/api/entries'
+import BudgetPanel from '@/components/BudgetPanel.vue'
 import ConfirmDialog from '@/components/ConfirmDialog.vue'
 import EntryFormDialog from '@/components/EntryFormDialog.vue'
 import EntryList from '@/components/EntryList.vue'
 import MonthlySummary from '@/components/MonthlySummary.vue'
 import MonthSwitcher from '@/components/MonthSwitcher.vue'
+import { useBudgetEditor } from '@/composables/useBudgetEditor'
 import { useMonthlyEntries } from '@/composables/useMonthlyEntries'
 import { useSuccessMessage } from '@/composables/useSuccessMessage'
 import type { Category } from '@/types/category'
@@ -16,8 +19,10 @@ import {
   currentMonth,
   defaultEntryDate,
   formatDate,
+  formatMonthHeading,
   formatYen,
   shiftMonth,
+  toMonthKey,
   type YearMonth,
 } from '@/utils/format'
 
@@ -29,9 +34,14 @@ const NOT_FOUND_ERROR = '明細が見つかりません'
 const CREATED_MESSAGE = '明細を登録しました'
 const UPDATED_MESSAGE = '明細を更新しました'
 const DELETED_MESSAGE = '明細を削除しました'
+const BUDGET_SAVED_MESSAGE = '予算を保存しました'
+const BUDGET_DELETED_MESSAGE = '予算を削除しました'
 
 const month = ref<YearMonth>(currentMonth())
-const { entries, summary, loading, loadFailed, reload } = useMonthlyEntries(month)
+const { entries, summary, budget, loading, loadFailed, reload } = useMonthlyEntries(month)
+const budgetPanel = useTemplateRef('budgetPanel')
+const budgetEditor = useBudgetEditor(month, reload)
+const { editing: budgetEditing, saving: budgetSaving, saveError: budgetSaveError } = budgetEditor
 const { successMessage, showSuccess } = useSuccessMessage()
 const categories = ref<Category[]>([])
 const categoriesFailed = ref(false)
@@ -48,15 +58,23 @@ const apiError = ref('')
 const entryList = useTemplateRef('entryList')
 let dialogOpener: HTMLElement | null = null
 
-// 削除確認ダイアログの状態
+// 削除確認ダイアログの状態（明細と予算で共用）
+type DeleteTarget = { type: 'entry'; entry: Entry } | { type: 'budget'; month: YearMonth }
 const deleteDialogOpen = ref(false)
-const deletingEntry = ref<Entry | null>(null)
+const deleteTarget = ref<DeleteTarget | null>(null)
 const deleting = ref(false)
 const deleteError = ref('')
+const deleteTitle = computed(() =>
+  deleteTarget.value?.type === 'budget' ? '予算を削除しますか？' : '明細を削除しますか？',
+)
 const deleteMessage = computed(() => {
-  const entry = deletingEntry.value
-  if (!entry) return ''
-  return `${formatDate(entry.occurred_on)} ${entry.category_name} ${formatYen(entry.amount)} を削除します。`
+  const target = deleteTarget.value
+  if (!target) return ''
+  if (target.type === 'budget') {
+    return `${formatMonthHeading(target.month)}の予算を削除し、未設定に戻します。`
+  }
+  const { occurred_on, category_name, amount } = target.entry
+  return `${formatDate(occurred_on)} ${category_name} ${formatYen(amount)} を削除します。`
 })
 
 async function loadCategories() {
@@ -132,9 +150,9 @@ async function submitEntry(input: EntryInput) {
   }
 }
 
-function openDeleteDialog(entry: Entry) {
+function openDeleteDialog(target: DeleteTarget) {
   dialogOpener = document.activeElement instanceof HTMLElement ? document.activeElement : null
-  deletingEntry.value = entry
+  deleteTarget.value = target
   deleteError.value = ''
   deleteDialogOpen.value = true
 }
@@ -146,17 +164,21 @@ async function closeDeleteDialog() {
 }
 
 async function confirmDelete() {
-  const target = deletingEntry.value
+  const target = deleteTarget.value
   if (!target) return
   deleting.value = true
   deleteError.value = ''
   try {
-    await deleteEntry(target.id)
-    // 「削除」ボタンは行ごとなくなるため、フォーカスは「＋ 明細を追加」に移す
-    dialogOpener = null
+    if (target.type === 'budget') await deleteBudget(toMonthKey(target.month))
+    else await deleteEntry(target.entry.id)
+    // 明細の「削除」ボタンは行ごとなくなるため、フォーカスは「＋ 明細を追加」に移す
+    if (target.type === 'entry') dialogOpener = null
     await closeDeleteDialog()
-    showSuccess(DELETED_MESSAGE)
+    showSuccess(target.type === 'budget' ? BUDGET_DELETED_MESSAGE : DELETED_MESSAGE)
     await reload()
+    await nextTick()
+    // 「予算を削除」ボタンは未設定になるとなくなるため、「予算を設定」に移す
+    if (target.type === 'budget') budgetPanel.value?.focusEditButton()
   } catch (error) {
     console.error(error)
     if (isNotFound(error)) {
@@ -168,6 +190,19 @@ async function confirmDelete() {
   } finally {
     deleting.value = false
   }
+}
+
+async function submitBudget(amount: number) {
+  if (!(await budgetEditor.save(amount))) return
+  showSuccess(BUDGET_SAVED_MESSAGE)
+  await nextTick()
+  budgetPanel.value?.focusEditButton()
+}
+
+function changeMonth(months: number) {
+  // 予算の保存中に切り替えると、保存の結果を表示する場所がなくなるため、終わるまで待ってもらう
+  if (budgetSaving.value) return
+  month.value = shiftMonth(month.value, months)
 }
 </script>
 
@@ -198,13 +233,24 @@ async function confirmDelete() {
         {{ errorMessage }}
       </p>
 
-      <MonthSwitcher
-        :month="month"
-        @prev="month = shiftMonth(month, -1)"
-        @next="month = shiftMonth(month, 1)"
-      />
+      <MonthSwitcher :month="month" @prev="changeMonth(-1)" @next="changeMonth(1)" />
 
       <MonthlySummary v-if="!loadFailed" :summary="summary" :loading="loading" />
+
+      <BudgetPanel
+        v-if="!loadFailed"
+        ref="budgetPanel"
+        :budget="budget"
+        :expense="summary?.expense ?? 0"
+        :loading="loading"
+        :editing="budgetEditing"
+        :saving="budgetSaving"
+        :save-error="budgetSaveError"
+        @edit="budgetEditor.startEditing"
+        @cancel="budgetEditor.cancelEditing"
+        @save="submitBudget"
+        @delete="openDeleteDialog({ type: 'budget', month })"
+      />
 
       <EntryList
         v-if="!loadFailed"
@@ -213,7 +259,7 @@ async function confirmDelete() {
         :loading="loading"
         @add="openDialog(null)"
         @edit="openDialog"
-        @delete="openDeleteDialog"
+        @delete="(entry) => openDeleteDialog({ type: 'entry', entry })"
       />
     </main>
 
@@ -231,7 +277,7 @@ async function confirmDelete() {
 
     <ConfirmDialog
       :open="deleteDialogOpen"
-      title="明細を削除しますか？"
+      :title="deleteTitle"
       :message="deleteMessage"
       :submitting="deleting"
       :api-error="deleteError"

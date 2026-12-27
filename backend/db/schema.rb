@@ -10,7 +10,18 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_27_202731) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_27_231500) do
+  create_table "budgets", charset: "utf8mb4", collation: "utf8mb4_0900_ai_ci", force: :cascade do |t|
+    t.date "target_month", null: false
+    t.integer "amount", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["target_month"], name: "index_budgets_on_target_month", unique: true
+    t.check_constraint "`amount` between 1 and 9999999", name: "chk_budgets_amount"
+    t.check_constraint "`target_month` between _utf8mb4'2000-01-01' and _utf8mb4'2099-12-01'", name: "chk_budgets_target_month_range"
+    t.check_constraint "dayofmonth(`target_month`) = 1", name: "chk_budgets_target_month_first_day"
+  end
+
   create_table "categories", charset: "utf8mb4", collation: "utf8mb4_0900_ai_ci", force: :cascade do |t|
     t.string "kind", limit: 10, null: false
     t.string "name", limit: 20, null: false

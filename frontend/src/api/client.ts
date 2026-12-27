@@ -45,7 +45,7 @@ export function getJson<T>(path: string): Promise<T> {
   return request<T>(path)
 }
 
-function sendJson<T>(method: 'POST' | 'PATCH', path: string, body: unknown): Promise<T> {
+function sendJson<T>(method: 'POST' | 'PATCH' | 'PUT', path: string, body: unknown): Promise<T> {
   return request<T>(path, {
     method,
     headers: { 'Content-Type': 'application/json' },
@@ -61,6 +61,11 @@ export function postJson<T>(path: string, body: unknown): Promise<T> {
 /** バックエンドに JSON を PATCH し、レスポンスの JSON を返す */
 export function patchJson<T>(path: string, body: unknown): Promise<T> {
   return sendJson<T>('PATCH', path, body)
+}
+
+/** バックエンドに JSON を PUT し、レスポンスの JSON を返す */
+export function putJson<T>(path: string, body: unknown): Promise<T> {
+  return sendJson<T>('PUT', path, body)
 }
 
 /** バックエンドに DELETE リクエストを送る */

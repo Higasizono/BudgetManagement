@@ -43,7 +43,8 @@ export function useModalDialog(
   // Esc キーを続けて押すと、onCancel で止めてもブラウザが強制的に閉じることがある。
   // そのままでは親の開閉状態とずれて二度と開けなくなるため、送信中なら開き直し、それ以外は親にも閉じてもらう
   function onClose() {
-    if (!options.isOpen()) return
+    // close イベントは少し遅れて届く。閉じた直後に開き直していたら、前回の分なので何もしない
+    if (!options.isOpen() || dialog.value?.open) return
     if (options.isSubmitting()) dialog.value?.showModal()
     else options.requestClose()
   }
