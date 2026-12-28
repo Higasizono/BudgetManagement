@@ -10,6 +10,7 @@ import ConfirmDialog from '@/components/ConfirmDialog.vue'
 import EntryFormDialog from '@/components/EntryFormDialog.vue'
 import EntryList from '@/components/EntryList.vue'
 import MonthlySummary from '@/components/MonthlySummary.vue'
+import MonthlyTrend from '@/components/MonthlyTrend.vue'
 import MonthSwitcher from '@/components/MonthSwitcher.vue'
 import { useBudgetEditor } from '@/composables/useBudgetEditor'
 import { useMonthlyEntries } from '@/composables/useMonthlyEntries'
@@ -39,7 +40,7 @@ const BUDGET_SAVED_MESSAGE = '予算を保存しました'
 const BUDGET_DELETED_MESSAGE = '予算を削除しました'
 
 const month = ref<YearMonth>(currentMonth())
-const { entries, summary, budget, loading, loadFailed, reload } = useMonthlyEntries(month)
+const { entries, summary, budget, trend, loading, loadFailed, reload } = useMonthlyEntries(month)
 const budgetPanel = useTemplateRef('budgetPanel')
 const budgetEditor = useBudgetEditor(month, reload)
 const { editing: budgetEditing, saving: budgetSaving, saveError: budgetSaveError } = budgetEditor
@@ -268,6 +269,8 @@ function changeMonth(months: number) {
         :expenses="summary?.expenses_by_category ?? []"
         :loading="loading"
       />
+
+      <MonthlyTrend v-if="!loadFailed" :months="trend" :loading="loading" />
     </main>
 
     <EntryFormDialog

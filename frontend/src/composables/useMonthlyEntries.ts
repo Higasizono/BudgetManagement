@@ -1,13 +1,15 @@
 import { ref, watch, type Ref } from 'vue'
 import { fetchBudget } from '@/api/budgets'
 import { fetchEntries } from '@/api/entries'
+import { fetchMonthlyTrend } from '@/api/monthlyTrends'
 import { fetchSummary } from '@/api/summaries'
 import type { Entry } from '@/types/entry'
+import type { MonthlyBalance } from '@/types/monthlyTrend'
 import type { Summary } from '@/types/summary'
 import { toMonthKey, type YearMonth } from '@/utils/format'
 
 /**
- * 表示中の月の明細一覧・集計・予算。月が変わるたびに取得し直す。
+ * 表示中の月の明細一覧・集計・予算・直近 6 か月の収支。月が変わるたびに取得し直す。
  * 互いに食い違わないよう、すべてそろったときだけ画面に反映し、どれかが失敗したらすべて消す
  */
 export function useMonthlyEntries(month: Ref<YearMonth>) {
@@ -15,6 +17,8 @@ export function useMonthlyEntries(month: Ref<YearMonth>) {
   const summary = ref<Summary | null>(null)
   /** 予算（円）。未設定なら null */
   const budget = ref<number | null>(null)
+  /** 直近 6 か月の収支（古い順） */
+  const trend = ref<MonthlyBalance[]>([])
   const loading = ref(false)
   const loadFailed = ref(false)
 
@@ -26,21 +30,24 @@ export function useMonthlyEntries(month: Ref<YearMonth>) {
     loadFailed.value = false
     try {
       const key = toMonthKey(month.value)
-      const [newEntries, newSummary, newBudget] = await Promise.all([
+      const [newEntries, newSummary, newBudget, newTrend] = await Promise.all([
         fetchEntries(key),
         fetchSummary(key),
         fetchBudget(key),
+        fetchMonthlyTrend(key),
       ])
       if (request !== latestRequest) return
       entries.value = newEntries
       summary.value = newSummary
       budget.value = newBudget.amount
+      trend.value = newTrend
     } catch (error) {
       if (request !== latestRequest) return
       console.error(error)
       entries.value = []
       summary.value = null
       budget.value = null
+      trend.value = []
       loadFailed.value = true
     } finally {
       if (request === latestRequest) loading.value = false
@@ -57,5 +64,5 @@ export function useMonthlyEntries(month: Ref<YearMonth>) {
   )
 
   /** 保存・削除のあとに取得し直す。取得中も今の内容を表示したままにする */
-  return { entries, summary, budget, loading, loadFailed, reload: load }
+  return { entries, summary, budget, trend, loading, loadFailed, reload: load }
 }
