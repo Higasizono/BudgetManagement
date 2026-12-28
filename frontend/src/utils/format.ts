@@ -27,6 +27,12 @@ export function toMonthKey({ year, month }: YearMonth): string {
   return `${year}-${String(month).padStart(2, '0')}`
 }
 
+/** API が返す「2026-12」の形を年月にする */
+export function parseMonthKey(key: string): YearMonth {
+  const [year, month] = key.split('-').map(Number)
+  return { year: year!, month: month! }
+}
+
 /** 年月を months か月ずらす（マイナスで過去） */
 export function shiftMonth({ year, month }: YearMonth, months: number): YearMonth {
   const index = year * 12 + (month - 1) + months
