@@ -5,6 +5,7 @@ import { deleteBudget } from '@/api/budgets'
 import { ApiError, ValidationError } from '@/api/client'
 import { createEntry, deleteEntry, updateEntry } from '@/api/entries'
 import BudgetPanel from '@/components/BudgetPanel.vue'
+import CategorySummary from '@/components/CategorySummary.vue'
 import ConfirmDialog from '@/components/ConfirmDialog.vue'
 import EntryFormDialog from '@/components/EntryFormDialog.vue'
 import EntryList from '@/components/EntryList.vue'
@@ -260,6 +261,12 @@ function changeMonth(months: number) {
         @add="openDialog(null)"
         @edit="openDialog"
         @delete="(entry) => openDeleteDialog({ type: 'entry', entry })"
+      />
+
+      <CategorySummary
+        v-if="!loadFailed"
+        :expenses="summary?.expenses_by_category ?? []"
+        :loading="loading"
       />
     </main>
 

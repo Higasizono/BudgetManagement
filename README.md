@@ -94,7 +94,7 @@ bin/rails server   # http://localhost:3000 で起動する
 | `GET /up` | Rails 標準のヘルスチェック（DB には接続しない） |
 | `GET /api/categories` | カテゴリ一覧（支出 → 収入の順、収支区分ごとの表示順） |
 | `GET /api/entries?month=YYYY-MM` | 指定した月の明細一覧（日付の新しい順、同じ日付は登録の新しい順）。`month` が無い・不正（2000-01〜2099-12 の範囲外を含む）なときは 400 |
-| `GET /api/summary?month=YYYY-MM` | 指定した月の収入合計・支出合計・収支。`{"income": 250000, "expense": 1200, "balance": 248800}` の形で返す。明細が無い月はすべて 0。`month` が無い・不正なときは 400 |
+| `GET /api/summary?month=YYYY-MM` | 指定した月の収入合計・支出合計・収支と、カテゴリ別の支出合計（金額の大きい順。支出のないカテゴリは含まない）。`{"income": 250000, "expense": 1200, "balance": 248800, "expenses_by_category": [{"category_id": 1, "name": "食費", "amount": 1200}]}` の形で返す。明細が無い月は、合計はすべて 0、カテゴリ別は空の配列。`month` が無い・不正なときは 400 |
 | `GET /api/budget?month=YYYY-MM` | 指定した月の支出予算。`{"amount": 200000}` の形で返し、未設定なら `null`。`month` が無い・不正なときは 400（`PUT`・`DELETE` も同じ） |
 | `PUT /api/budget?month=YYYY-MM` | 指定した月の予算を保存する（設定済みなら上書き）。本文は `{"budget": {"amount": 200000}}`。成功時は 200 と保存した予算、入力に誤りがあるときは 422 |
 | `DELETE /api/budget?month=YYYY-MM` | 指定した月の予算を削除し、204（本文なし）を返す。未設定の月でも 204 |
@@ -137,7 +137,7 @@ bin/ci                # セットアップと、上記すべてをまとめて�
 
 ## フロントエンド
 
-`frontend/` 配下に Vue 3 + TypeScript + Vite の画面を置いている。いまはトップページに、月の切り替えと、その月の収入・支出・収支の合計（バックエンドの `GET /api/summary`）、予算と残り金額（`/api/budget`）、明細一覧（`GET /api/entries`）を表示する。「＋ 明細を追加」から明細を登録でき（`POST /api/entries`）、各行の「編集」から内容を更新（`PATCH /api/entries/:id`）、「削除」から確認のうえ削除できる（`DELETE /api/entries/:id`）。
+`frontend/` 配下に Vue 3 + TypeScript + Vite の画面を置いている。いまはトップページに、月の切り替えと、その月の収入・支出・収支の合計（バックエンドの `GET /api/summary`）、予算と残り金額（`/api/budget`）、明細一覧（`GET /api/entries`）、カテゴリ別支出の円グラフと表（`GET /api/summary`）を表示する。「＋ 明細を追加」から明細を登録でき（`POST /api/entries`）、各行の「編集」から内容を更新（`PATCH /api/entries/:id`）、「削除」から確認のうえ削除できる（`DELETE /api/entries/:id`）。
 
 ### 必要なもの
 

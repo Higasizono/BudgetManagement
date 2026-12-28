@@ -43,4 +43,52 @@ RSpec.describe MonthlySummary do
 
     expect(summary.expense).to eq(2_999_999_700)
   end
+
+  describe "#expenses_by_category" do
+    let(:rent) { Category.create!(kind: "expense", name: "住居費", position: 2) }
+    let(:transport) { Category.create!(kind: "expense", name: "交通費", position: 3) }
+
+    def result
+      summary.expenses_by_category.map { |row| row.values_at(:name, :amount) }
+    end
+
+    it "カテゴリごとに合計し、金額の大きい順に返す" do
+      create_entry("2026-12-03", food, 3_000)
+      create_entry("2026-12-28", food, 1_000)
+      create_entry("2026-12-05", rent, 80_000)
+
+      expect(summary.expenses_by_category).to eq(
+        [ { category_id: rent.id, name: "住居費", amount: 80_000 },
+          { category_id: food.id, name: "食費", amount: 4_000 } ]
+      )
+    end
+
+    it "収入・ほかの月の明細・支出のないカテゴリは含めない" do
+      transport
+      create_entry("2026-12-25", salary, 250_000)
+      create_entry("2026-11-30", rent, 80_000)
+      create_entry("2027-01-01", rent, 80_000)
+      create_entry("2026-12-01", food, 10)
+      create_entry("2026-12-31", food, 100)
+
+      expect(result).to eq([ [ "食費", 110 ] ])
+    end
+
+    it "金額が同じときは、カテゴリの登録順に返す" do
+      [ food, rent, transport ].reverse_each { |category| create_entry("2026-12-03", category, 500) }
+
+      expect(result.map(&:first)).to eq(summary.expenses_by_category.sort_by { |row| row[:category_id] }.pluck(:name))
+    end
+
+    it "合計すると支出合計と一致する" do
+      create_entry("2026-12-03", food, 333)
+      create_entry("2026-12-03", rent, 667)
+
+      expect(summary.expenses_by_category.sum { |row| row[:amount] }).to eq(summary.expense)
+    end
+
+    it "支出がなければ空の配列を返す" do
+      expect(summary.expenses_by_category).to eq([])
+    end
+  end
 end

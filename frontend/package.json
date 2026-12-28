@@ -17,7 +17,9 @@
     "check:format": "prettier --check ."
   },
   "dependencies": {
+    "chart.js": "^4.6.4",
     "vue": "^3.5.47",
+    "vue-chartjs": "^5.3.7",
     "vue-router": "^5.6.1"
   },
   "devDependencies": {
