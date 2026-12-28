@@ -2,9 +2,9 @@
 
 | 項目 | 内容 |
 |------|------|
-| 文書バージョン | 1.4 |
+| 文書バージョン | 1.5 |
 | 作成日 | 2026-12-28 |
-| 更新日 | 2026-12-28 |
+| 更新日 | 2026-12-29 |
 | 作成者 | Higasizono |
 
 > **注記（v1.1での変更点）**: フロントエンドの雛形を作成したため、TypeScript の版を 6.0 系に確定させた（5 章）。create-vue の雛形に含まれる oxlint を静的解析に追加した。
@@ -14,6 +14,8 @@
 > **注記（v1.3での変更点）**: 未導入の技術（Chart.js・集計処理の Service・AWS）を明記した。
 
 > **注記（v1.4での変更点）**: 集計処理の Service を作成したため、テストの説明を直した。
+
+> **注記（v1.5での変更点）**: Chart.js・vue-chartjs を導入したため、未導入の注記を外した。
 
 本書のバージョンは 2026-12-28 時点の最新の安定版をもとに、メジャー・マイナーまでを定める。パッチまでの確定値は、雛形を作成したときに `Gemfile.lock`（バックエンド）・`package-lock.json`（フロントエンド）で実際に入った版に更新する。
 
@@ -79,7 +81,7 @@ MySQL 8.4
 | 言語 | TypeScript + vue-tsc | 6.0 系 / 3.4 系 | 型で API のデータの形を明示する。`strict` を有効にする（[要件定義書](requirements.md) 3-5） |
 | ルーティング | Vue Router | 5 系 | ページは 1 つだが、[画面設計書](screen-design.md) の構成（`App.vue` の `<RouterView>`）に合わせる。画面を増やすときにそのまま使える |
 | スタイリング | Tailwind CSS（`@tailwindcss/vite`） | 4 系 | クラス名だけでスタイルを書け、CSS ファイルの設計がいらない |
-| グラフ（未導入） | Chart.js + vue-chartjs | 4.6 系 / 5.3 系 | 円グラフと棒グラフの両方を描け、資料が多い。ライブラリの利用は `CategoryPieChart`・`MonthlyBarChart` の 2 つに閉じ込める（[画面設計書](screen-design.md) 1-2） |
+| グラフ | Chart.js + vue-chartjs | 4.6 系 / 5.3 系 | 円グラフと棒グラフの両方を描け、資料が多い。ライブラリの利用は `CategoryPieChart`・`MonthlyBarChart` の 2 つに閉じ込める（[画面設計書](screen-design.md) 1-2） |
 | HTTP クライアント | Fetch API（ブラウザ標準） | — | CRUD と集計の取得だけなので、追加のライブラリはいらない |
 | 静的解析 | ESLint + eslint-plugin-vue + typescript-eslint、oxlint | 10 系 / 10 系、1.97 系 | Vue のテンプレートと TypeScript の両方を検査できる（[要件定義書](requirements.md) 3-5）。oxlint は create-vue の雛形に含まれる高速なリンターで、ESLint の前に実行する（`npm run lint`） |
 | フォーマッター | Prettier | 3.10 系 | 書式を自動でそろえる。ESLint の書式の規則は無効にし、役割が重ならないようにする |
