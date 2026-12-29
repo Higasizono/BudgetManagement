@@ -43,7 +43,12 @@ const month = ref<YearMonth>(currentMonth())
 const { entries, summary, budget, trend, loading, loadFailed, reload } = useMonthlyEntries(month)
 const budgetPanel = useTemplateRef('budgetPanel')
 const budgetEditor = useBudgetEditor(month, reload)
-const { editing: budgetEditing, saving: budgetSaving, saveError: budgetSaveError } = budgetEditor
+const {
+  editing: budgetEditing,
+  saving: budgetSaving,
+  serverError: budgetServerError,
+  apiError: budgetApiError,
+} = budgetEditor
 const { successMessage, showSuccess } = useSuccessMessage()
 const categories = ref<Category[]>([])
 const categoriesFailed = ref(false)
@@ -247,7 +252,8 @@ function changeMonth(months: number) {
         :loading="loading"
         :editing="budgetEditing"
         :saving="budgetSaving"
-        :save-error="budgetSaveError"
+        :server-error="budgetServerError"
+        :api-error="budgetApiError"
         @edit="budgetEditor.startEditing"
         @cancel="budgetEditor.cancelEditing"
         @save="submitBudget"
