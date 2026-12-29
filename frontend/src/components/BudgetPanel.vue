@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
+import AppButton from '@/components/AppButton.vue'
 import { isValidAmount, normalizeAmountInput } from '@/utils/amount'
 import { formatYen } from '@/utils/format'
 
@@ -40,7 +41,7 @@ const usageRate = computed(() =>
 const barWidth = computed(() => `${Math.min(usageRate.value, 100)}%`)
 
 const amountInput = useTemplateRef<HTMLInputElement>('amountInput')
-const editButton = useTemplateRef<HTMLButtonElement>('editButton')
+const editButton = useTemplateRef('editButton')
 const focusEditButton = () => editButton.value?.focus()
 defineExpose({
   /** 「予算を設定」「予算を変更」ボタンにフォーカスを当てる */
@@ -119,21 +120,10 @@ function onEsc(event: KeyboardEvent) {
           @input="onInput"
         />
         <span class="mr-4">円</span>
-        <button
-          type="submit"
-          class="rounded bg-blue-700 px-4 py-2 font-bold text-white hover:bg-blue-800 disabled:cursor-not-allowed disabled:bg-slate-400"
-          :disabled="amount === '' || saving"
-        >
+        <AppButton type="submit" variant="primary" :disabled="amount === '' || saving">
           {{ saving ? '保存中...' : '保存' }}
-        </button>
-        <button
-          type="button"
-          class="rounded border border-slate-300 px-4 py-2 hover:bg-slate-100 disabled:opacity-50"
-          :disabled="saving"
-          @click="onCancel"
-        >
-          キャンセル
-        </button>
+        </AppButton>
+        <AppButton :disabled="saving" @click="onCancel"> キャンセル </AppButton>
       </div>
       <p
         v-if="errorMessage"
@@ -180,22 +170,17 @@ function onEsc(event: KeyboardEvent) {
       </template>
 
       <div class="mt-3 flex justify-end gap-2">
-        <button
-          ref="editButton"
-          type="button"
-          class="rounded border border-slate-300 px-3 py-1 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
-          @click="emit('edit')"
-        >
+        <AppButton ref="editButton" size="sm" @click="emit('edit')">
           {{ budget === null ? '予算を設定' : '予算を変更' }}
-        </button>
-        <button
+        </AppButton>
+        <AppButton
           v-if="budget !== null"
-          type="button"
-          class="rounded border border-red-300 px-3 py-1 text-red-700 hover:bg-red-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+          variant="danger-outline"
+          size="sm"
           @click="emit('delete')"
         >
           予算を削除
-        </button>
+        </AppButton>
       </div>
     </template>
   </section>

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { useTemplateRef } from 'vue'
+import AppButton from '@/components/AppButton.vue'
 import type { Entry } from '@/types/entry'
 import { formatDate, formatYen } from '@/utils/format'
 
@@ -16,7 +17,7 @@ const emit = defineEmits<{
   delete: [entry: Entry]
 }>()
 
-const addButton = useTemplateRef<HTMLButtonElement>('addButton')
+const addButton = useTemplateRef('addButton')
 defineExpose({
   /** 「＋ 明細を追加」ボタンにフォーカスを当てる */
   focusAddButton: () => addButton.value?.focus(),
@@ -30,14 +31,7 @@ const amountClass = { income: 'text-blue-700', expense: 'text-red-700' } as cons
   <section aria-labelledby="entry-list-heading">
     <div class="mb-3 flex items-center justify-between">
       <h2 id="entry-list-heading" class="text-lg font-bold">明細</h2>
-      <button
-        ref="addButton"
-        type="button"
-        class="rounded bg-blue-700 px-4 py-2 font-bold text-white hover:bg-blue-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
-        @click="emit('add')"
-      >
-        ＋ 明細を追加
-      </button>
+      <AppButton ref="addButton" variant="primary" @click="emit('add')"> ＋ 明細を追加 </AppButton>
     </div>
 
     <p v-if="loading" class="py-6 text-center text-slate-600">読み込み中...</p>
@@ -64,22 +58,21 @@ const amountClass = { income: 'text-blue-700', expense: 'text-red-700' } as cons
           <td class="truncate px-3 py-2" :title="entry.memo ?? undefined">{{ entry.memo }}</td>
           <td class="px-3 py-2">
             <div class="flex gap-2">
-              <button
-                type="button"
-                class="rounded border border-slate-300 px-2 py-1 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+              <AppButton
+                size="xs"
                 :aria-label="`編集 ${formatDate(entry.occurred_on)} ${entry.category_name} ${formatYen(entry.amount)}`"
                 @click="emit('edit', entry)"
               >
                 編集
-              </button>
-              <button
-                type="button"
-                class="rounded border border-red-300 px-2 py-1 text-red-700 hover:bg-red-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+              </AppButton>
+              <AppButton
+                variant="danger-outline"
+                size="xs"
                 :aria-label="`削除 ${formatDate(entry.occurred_on)} ${entry.category_name} ${formatYen(entry.amount)}`"
                 @click="emit('delete', entry)"
               >
                 削除
-              </button>
+              </AppButton>
             </div>
           </td>
         </tr>

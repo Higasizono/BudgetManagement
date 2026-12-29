@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, reactive, ref, useTemplateRef, watch } from 'vue'
+import AppButton from '@/components/AppButton.vue'
 import { useModalDialog } from '@/composables/useModalDialog'
 import type { Category } from '@/types/category'
 import type { Entry, EntryErrors, EntryField, EntryInput, EntryKind } from '@/types/entry'
@@ -280,21 +281,10 @@ const errorId = (field: EntryField) => `entry-${field}-error`
       </p>
 
       <div class="flex justify-end gap-3 pt-2">
-        <button
-          type="button"
-          class="rounded border border-slate-300 px-4 py-2 hover:bg-slate-100 disabled:opacity-50"
-          :disabled="submitting"
-          @click="emit('cancel')"
-        >
-          キャンセル
-        </button>
-        <button
-          type="submit"
-          class="rounded bg-blue-700 px-4 py-2 font-bold text-white hover:bg-blue-800 disabled:cursor-not-allowed disabled:bg-slate-400"
-          :disabled="!canSubmit"
-        >
+        <AppButton :disabled="submitting" @click="emit('cancel')"> キャンセル </AppButton>
+        <AppButton type="submit" variant="primary" :disabled="!canSubmit">
           {{ submitLabel }}
-        </button>
+        </AppButton>
       </div>
     </form>
   </dialog>

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { useTemplateRef } from 'vue'
+import AppButton from '@/components/AppButton.vue'
 import { useModalDialog } from '@/composables/useModalDialog'
 
 const props = defineProps<{
@@ -21,7 +22,7 @@ const emit = defineEmits<{
 }>()
 
 const dialog = useTemplateRef<HTMLDialogElement>('dialog')
-const cancelButton = useTemplateRef<HTMLButtonElement>('cancelButton')
+const cancelButton = useTemplateRef('cancelButton')
 
 const { onCancel, onClose } = useModalDialog(dialog, {
   isOpen: () => props.open,
@@ -54,23 +55,12 @@ const { onCancel, onClose } = useModalDialog(dialog, {
       </p>
 
       <div class="flex justify-end gap-3 pt-2">
-        <button
-          ref="cancelButton"
-          type="button"
-          class="rounded border border-slate-300 px-4 py-2 hover:bg-slate-100 disabled:opacity-50"
-          :disabled="submitting"
-          @click="emit('cancel')"
-        >
+        <AppButton ref="cancelButton" :disabled="submitting" @click="emit('cancel')">
           キャンセル
-        </button>
-        <button
-          type="button"
-          class="rounded bg-red-700 px-4 py-2 font-bold text-white hover:bg-red-800 disabled:cursor-not-allowed disabled:bg-slate-400"
-          :disabled="submitting"
-          @click="emit('confirm')"
-        >
+        </AppButton>
+        <AppButton variant="danger" :disabled="submitting" @click="emit('confirm')">
           {{ submitting ? '削除中...' : '削除する' }}
-        </button>
+        </AppButton>
       </div>
     </div>
   </dialog>
