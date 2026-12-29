@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
-import { isValidAmount, toDigits } from '@/utils/amount'
+import { isValidAmount, normalizeAmountInput } from '@/utils/amount'
 import { formatYen } from '@/utils/format'
 
 const props = defineProps<{
@@ -66,9 +66,10 @@ watch(
   },
 )
 
+// maxlength は付けない。カンマを取り除く前に切られ、貼り付けた「1,200,000」が別の金額になるため
 function onInput(event: Event) {
   const input = event.target as HTMLInputElement
-  amount.value = toDigits(input.value)
+  amount.value = normalizeAmountInput(input.value)
   input.value = amount.value
   if (isValidAmount(amount.value)) amountError.value = ''
 }
@@ -111,7 +112,6 @@ function onEsc(event: KeyboardEvent) {
           type="text"
           inputmode="numeric"
           autocomplete="off"
-          maxlength="7"
           class="w-40 rounded border border-slate-300 px-3 py-2 text-right tabular-nums aria-invalid:border-red-600"
           :readonly="saving"
           :aria-invalid="amountError ? 'true' : undefined"

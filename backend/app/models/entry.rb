@@ -32,8 +32,8 @@ class Entry < ApplicationRecord
   validate :validate_occurred_on
   validate :validate_category
 
-  # 前後の空白を除き、空なら NULL にする。
-  normalizes :memo, with: ->(memo) { memo.strip.presence }
+  # 前後の空白を除き、空なら NULL にする。strip は全角の空白を除かないため、[[:space:]] を使う。
+  normalizes :memo, with: ->(memo) { memo.gsub(/\A[[:space:]]+|[[:space:]]+\z/, "").presence }
 
   # 指定した月（その月の 1 日〜末日）の明細。インデックスを使えるよう、日付の範囲で絞り込む。
   scope :in_month, ->(month) { where(occurred_on: month.beginning_of_month..month.end_of_month) }

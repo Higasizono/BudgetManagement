@@ -39,6 +39,11 @@ RSpec.describe Entry, type: :model do
     expect(build_entry(memo: "   ").memo).to be_nil
   end
 
+  it "メモの前後の全角の空白も除き、途中の空白は残す" do
+    expect(build_entry(memo: "　 友人と　ランチ 　").memo).to eq("友人と　ランチ")
+    expect(build_entry(memo: "　　").memo).to be_nil
+  end
+
   it "メモは 100 文字まで" do
     expect(build_entry(memo: "あ" * 100)).to be_valid
     expect(build_entry(memo: "あ" * 101)).to be_invalid
