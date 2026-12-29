@@ -3,7 +3,7 @@
 # 開発・テストでは、リポジトリ直下の compose.yaml で起動する MySQL（127.0.0.1:3307）に接続する。
 # 接続先は環境変数 DB_HOST / DB_PORT / DB_USERNAME / DB_PASSWORD で変えられる。
 #
-# 本番（AWS RDS）の接続情報は、Git に入れず環境変数 DATABASE_URL で渡す。
+# 本番（AWS RDS）の接続情報は、Git に入れず環境変数 DATABASE_URL で渡す。未設定なら起動を止める。
 #   DATABASE_URL="mysql2://ユーザー名:パスワード@ホスト名:3306/budgetmanagement"
 #
 # Read https://guides.rubyonrails.org/configuring.html#configuring-a-database
@@ -14,23 +14,27 @@ default: &default
   encoding: utf8mb4
   collation: utf8mb4_0900_ai_ci
   max_connections: <%= ENV.fetch("RAILS_MAX_THREADS") { 5 } %>
+
+# 開発・テストの接続先。本番では使わない
+local: &local
+  <<: *default
   host: <%= ENV.fetch("DB_HOST", "127.0.0.1") %>
   port: <%= ENV.fetch("DB_PORT", 3307) %>
   username: <%= ENV.fetch("DB_USERNAME", "root") %>
   password: <%= ENV.fetch("DB_PASSWORD", "password") %>
 
 development:
-  <<: *default
+  <<: *local
   database: budgetmanagement_development
 
 # Warning: The database defined as "test" will be erased and
 # re-generated from your development database when you run "rake".
 # Do not set this db to the same as development or production.
 test:
-  <<: *default
+  <<: *local
   database: budgetmanagement_test
 
 production:
   <<: *default
-  database: budgetmanagement
-  url: <%= ENV["DATABASE_URL"] %>
+  # この式は開発・テストでも評価されるため、本番のときだけ確かめる
+  url: <%= ENV["DATABASE_URL"].presence || (raise "環境変数 DATABASE_URL を設定してください" if Rails.env.production?) %>

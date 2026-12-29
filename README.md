@@ -171,7 +171,10 @@ npm run check:lint   # oxlint → ESLint（検査だけ。CI で使う）
 npm run check:format # Prettier（検査だけ。CI で使う）
 npm run type-check   # vue-tsc
 npm run build        # 型チェックとビルド（dist/ に出力）
+npm audit            # npm パッケージの既知の脆弱性の検査
 ```
+
+ビルドした画面は、`.env` の有無にかかわらず、画面と同じオリジンの `/api/` を呼ぶ（`frontend/.env.production` で設定している）。
 
 ## CI
 
@@ -179,5 +182,5 @@ PR を作成・更新したときと `main` に push したときに、GitHub Ac
 
 | ジョブ | 内容 |
 |--------|------|
-| フロントエンド | Prettier → oxlint・ESLint → 型チェック・ビルド |
+| フロントエンド | npm audit → Prettier → oxlint・ESLint → 型チェック・ビルド |
 | バックエンド | RuboCop → Brakeman → bundler-audit → RSpec（MySQL 8.4 を使う） |

@@ -2,7 +2,7 @@
 
 | 項目 | 内容 |
 |------|------|
-| 文書バージョン | 1.5 |
+| 文書バージョン | 1.6 |
 | 作成日 | 2026-12-28 |
 | 更新日 | 2026-12-29 |
 | 作成者 | Higasizono |
@@ -16,6 +16,8 @@
 > **注記（v1.4での変更点）**: 集計処理の Service を作成したため、テストの説明を直した。
 
 > **注記（v1.5での変更点）**: Chart.js・vue-chartjs を導入したため、未導入の注記を外した。
+
+> **注記（v1.6での変更点）**: CI のフロントエンドのジョブに npm audit を追加した。
 
 本書のバージョンは 2026-12-28 時点の最新の安定版をもとに、メジャー・マイナーまでを定める。パッチまでの確定値は、雛形を作成したときに `Gemfile.lock`（バックエンド）・`package-lock.json`（フロントエンド）で実際に入った版に更新する。
 
@@ -107,7 +109,7 @@ MySQL 8.4
 
 | ジョブ | 実行内容 |
 |--------|----------|
-| フロントエンド | Prettier → oxlint・ESLint → 型チェック（vue-tsc）・ビルド |
+| フロントエンド | npm audit → Prettier → oxlint・ESLint → 型チェック（vue-tsc）・ビルド |
 | バックエンド | RuboCop → Brakeman → bundler-audit → RSpec。RSpec はデータベースを使うため、MySQL 8.4 をサービスコンテナで起動する |
 | インフラ（未作成。`infra/` を作るときに追加する） | `terraform fmt` → `terraform validate` → TFLint、デプロイスクリプトの ShellCheck。AWS には接続しない |
 
