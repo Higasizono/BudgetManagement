@@ -9,10 +9,18 @@ const SAVE_ERROR = '予算の保存に失敗しました'
 export function useBudgetEditor(month: Ref<YearMonth>, reload: () => Promise<void>) {
   const editing = ref(false)
   const saving = ref(false)
-  const saveError = ref('')
+  /** サーバーが 422 で返した、金額のエラー */
+  const serverError = ref('')
+  /** API 呼び出しのエラー */
+  const apiError = ref('')
+
+  function clearErrors() {
+    serverError.value = ''
+    apiError.value = ''
+  }
 
   function startEditing() {
-    saveError.value = ''
+    clearErrors()
     editing.value = true
   }
 
@@ -26,7 +34,7 @@ export function useBudgetEditor(month: Ref<YearMonth>, reload: () => Promise<voi
   /** 保存できたら true を返す。失敗したときは、入力欄を開いたままにする */
   async function save(amount: number): Promise<boolean> {
     saving.value = true
-    saveError.value = ''
+    clearErrors()
     try {
       await saveBudget(toMonthKey(month.value), amount)
       // 古い予算が一瞬見えないよう、取得し直してから入力欄を閉じる
@@ -35,13 +43,17 @@ export function useBudgetEditor(month: Ref<YearMonth>, reload: () => Promise<voi
       return true
     } catch (error) {
       const message = error instanceof ValidationError ? error.errors.amount?.[0] : undefined
-      if (!message) console.error(error)
-      saveError.value = message ?? SAVE_ERROR
+      if (message) {
+        serverError.value = message
+      } else {
+        console.error(error)
+        apiError.value = SAVE_ERROR
+      }
       return false
     } finally {
       saving.value = false
     }
   }
 
-  return { editing, saving, saveError, startEditing, cancelEditing, save }
+  return { editing, saving, serverError, apiError, startEditing, cancelEditing, save }
 }

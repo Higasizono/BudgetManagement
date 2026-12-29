@@ -15,8 +15,10 @@ const props = defineProps<{
   editing: boolean
   /** 保存中か */
   saving: boolean
-  /** 保存に失敗したときのエラー */
-  saveError: string
+  /** サーバーが 422 で返した、金額のエラー */
+  serverError: string
+  /** API 呼び出しのエラー */
+  apiError: string
 }>()
 
 const emit = defineEmits<{
@@ -30,7 +32,7 @@ const AMOUNT_ERROR = '予算は 1〜9,999,999 円の整数で入力してくだ�
 
 const amount = ref('')
 const amountError = ref('')
-const errorMessage = computed(() => amountError.value || props.saveError)
+const errorMessage = computed(() => amountError.value || props.apiError)
 
 const remaining = computed(() => (props.budget ?? 0) - props.expense)
 const isOver = computed(() => remaining.value < 0)
@@ -56,6 +58,14 @@ watch(
     amountError.value = ''
     await nextTick()
     amountInput.value?.focus()
+  },
+)
+
+// サーバーの入力エラーは、画面側の入力エラーと同じ扱いにする
+watch(
+  () => props.serverError,
+  (serverError) => {
+    amountError.value = serverError
   },
 )
 

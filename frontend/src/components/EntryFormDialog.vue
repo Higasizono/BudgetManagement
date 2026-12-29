@@ -180,11 +180,16 @@ const errorId = (field: EntryField) => `entry-${field}-error`
         </p>
       </div>
 
-      <fieldset>
+      <!-- aria-invalid は個々のラジオボタンには付けられないため、まとまりに付ける -->
+      <fieldset
+        role="radiogroup"
+        :aria-invalid="errors.kind ? 'true' : undefined"
+        :aria-describedby="errors.kind ? errorId('kind') : undefined"
+      >
         <legend class="mb-1 text-sm font-bold">
           収支区分 <span class="ml-1 rounded bg-red-100 px-1 text-xs text-red-700">必須</span>
         </legend>
-        <div class="flex gap-6" :aria-describedby="errors.kind ? errorId('kind') : undefined">
+        <div class="flex gap-6">
           <label
             v-for="(option, index) in kindOptions"
             :key="option.value"
