@@ -1,6 +1,8 @@
 .env
 .env.*
 !.env.example
+# 本番用のビルド設定。API の接続先だけで、秘密情報は書かない
+!frontend/.env.production
 .DS_Store
 node_modules/
 
