@@ -3,7 +3,7 @@ import { computed, reactive, ref, useTemplateRef, watch } from 'vue'
 import { useModalDialog } from '@/composables/useModalDialog'
 import type { Category } from '@/types/category'
 import type { Entry, EntryErrors, EntryField, EntryInput, EntryKind } from '@/types/entry'
-import { toDigits } from '@/utils/amount'
+import { normalizeAmountInput } from '@/utils/amount'
 import { MAX_DATE, MIN_DATE } from '@/utils/dateRange'
 import {
   hasRequiredValues,
@@ -115,12 +115,11 @@ watch(form, () => {
   }
 })
 
-// 金額は数字だけを受け付ける（全角数字は半角に直す）
+// maxlength は付けない。カンマを取り除く前に切られ、貼り付けた「1,200,000」が別の金額になるため
 function onAmountInput(event: Event) {
   const input = event.target as HTMLInputElement
-  const digits = toDigits(input.value)
-  form.amount = digits
-  input.value = digits
+  form.amount = normalizeAmountInput(input.value)
+  input.value = form.amount
 }
 
 function focusField(field: EntryField) {
@@ -244,7 +243,6 @@ const errorId = (field: EntryField) => `entry-${field}-error`
             type="text"
             inputmode="numeric"
             autocomplete="off"
-            maxlength="7"
             class="w-full rounded border border-slate-300 px-3 py-2 text-right tabular-nums aria-invalid:border-red-600"
             :aria-invalid="errors.amount ? 'true' : undefined"
             :aria-describedby="errors.amount ? errorId('amount') : undefined"
